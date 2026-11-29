@@ -107,6 +107,7 @@ Signatures and types changed to match the API wire format:
 - `ModifyOrder` sends a `batchModify` with one entry and returns the status of the new order; `ModifyAction` has no `Type` field
 - `OrderStatus.Waiting` holds `waitingForFill` or `waitingForTrigger` for orders that have no oid yet
 - `CreateSubAccountResponse.Data` is the address of the new sub-account, a string
+- The order, cancel and modify action structs have no `Dex` field; the `Grouping` string type is replaced by `OrderGrouping`; `UpdateIsolatedMarginAction.Ntli` is an `int64`
 
 ## Usage
 
@@ -137,14 +138,14 @@ func main() {
     )
 
     // Place a limit order
-    order := hyperliquid.OrderRequest{
-        Coin:    "BTC",
-        IsBuy:   true,
-        Size:    0.1,
-        LimitPx: 40000.0,
+    order := hyperliquid.CreateOrderRequest{
+        Coin:  "BTC",
+        IsBuy: true,
+        Size:  0.1,
+        Price: 40000.0,
         OrderType: hyperliquid.OrderType{
             Limit: &hyperliquid.LimitOrderType{
-                Tif: "Gtc",
+                Tif: hyperliquid.TifGtc,
             },
         },
     }
@@ -153,6 +154,7 @@ func main() {
     if err != nil {
         log.Fatal(err)
     }
+    fmt.Printf("Order: %+v\n", resp)
 
     // Subscribe to WebSocket updates
     ws := hyperliquid.NewWebsocketClient(hyperliquid.MainnetAPIURL)
@@ -162,12 +164,14 @@ func main() {
     defer ws.Close()
 
     // Subscribe to BTC trades
-    _, err = ws.Subscribe(hyperliquid.Subscription{
-        Type: "trades",
+    _, err = ws.Trades(hyperliquid.TradesSubscriptionParams{
         Coin: "BTC",
-    }, func(msg hyperliquid.wsMessage) {
-        fmt.Printf("Trade: %+v\n", msg)
+    }, func(trades []hyperliquid.Trade, err error) {
+        fmt.Printf("Trades: %+v %v\n", trades, err)
     })
+    if err != nil {
+        log.Fatal(err)
+    }
 }
 ```
 
