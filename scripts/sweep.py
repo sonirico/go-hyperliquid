@@ -34,7 +34,7 @@ USER_REQUESTS = [
 USER_CHANNELS = [
     "orderUpdates", "userEvents", "userFills", "openOrders", "clearinghouseState", "spotState", "webData3",
     "twapStates", "userFundings", "userNonFundingLedgerUpdates", "userTwapSliceFills", "userTwapHistory",
-    "allDexsClearinghouseState",
+    "allDexsClearinghouseState", "userHistoricalOrders",
 ]
 
 
@@ -137,6 +137,8 @@ class Sweep:
                 conn.send(json.dumps(
                     {"method": "subscribe", "subscription": {"type": "activeAssetData", "user": user, "coin": "BTC"}}
                 ))
+            for channel in ("assetCtxs", "spotAssetCtxs"):
+                conn.send(json.dumps({"method": "subscribe", "subscription": {"type": channel}}))
             deadline = time.time() + seconds
             while time.time() < deadline:
                 try:

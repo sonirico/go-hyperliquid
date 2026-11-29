@@ -189,6 +189,9 @@ func sweepTargets() []sweepTarget {
 			sweepWhole,
 		},
 		{"ws/activeAssetData", func() any { return &UserActiveAssetData{} }, sweepWhole},
+		{"ws/userHistoricalOrders", func() any { return &WsUserHistoricalOrders{} }, sweepWhole},
+		{"ws/assetCtxs", func() any { return &WsAssetCtxs{} }, sweepWhole},
+		{"ws/spotAssetCtxs", func() any { return &WsSpotAssetCtxs{} }, sweepWhole},
 	}
 }
 

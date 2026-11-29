@@ -34,6 +34,9 @@ const (
 	ChannelSpotState                   string = "spotState"
 	ChannelAllDexsClearinghouseState   string = "allDexsClearinghouseState"
 	ChannelOutcomeMetaUpdates          string = "outcomeMetaUpdates"
+	ChannelAssetCtxs                   string = "assetCtxs"
+	ChannelSpotAssetCtxs               string = "spotAssetCtxs"
+	ChannelUserHistoricalOrders        string = "userHistoricalOrders"
 	ChannelL2                          string = "l2"
 	ChannelPac                         string = "pac"
 	ChannelSac                         string = "sac"
@@ -264,6 +267,19 @@ type (
 	WsTwapStatus struct {
 		Status      string `json:"status"`
 		Description string `json:"description"`
+	}
+
+	WsAssetCtxs struct {
+		Dex  string     `json:"dex"`
+		Ctxs []AssetCtx `json:"ctxs"`
+	}
+
+	WsSpotAssetCtxs []SpotAssetCtx
+
+	WsUserHistoricalOrders struct {
+		IsSnapshot   bool                 `json:"isSnapshot"`
+		User         string               `json:"user"`
+		OrderHistory []OrderQueryResponse `json:"orderHistory"`
 	}
 
 	WsSpotState struct {

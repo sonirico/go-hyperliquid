@@ -173,6 +173,11 @@ func NewWebsocketClient(baseURL string, opts ...WsOpt) *WebsocketClient {
 			ChannelOutcomeMetaUpdates: NewMsgDispatcher[OutcomeMetaUpdates](
 				ChannelOutcomeMetaUpdates,
 			),
+			ChannelAssetCtxs:     NewMsgDispatcher[WsAssetCtxs](ChannelAssetCtxs),
+			ChannelSpotAssetCtxs: NewMsgDispatcher[WsSpotAssetCtxs](ChannelSpotAssetCtxs),
+			ChannelUserHistoricalOrders: NewMsgDispatcher[WsUserHistoricalOrders](
+				ChannelUserHistoricalOrders,
+			),
 			ChannelL2:          NewMsgDispatcher[WsL2](ChannelL2),
 			ChannelPac:         NewMsgDispatcher[WsPac](ChannelPac),
 			ChannelSac:         NewMsgDispatcher[WsSac](ChannelSac),

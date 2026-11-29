@@ -148,3 +148,15 @@ func (w WebData3) Key() string {
 	// The dispatching is handled by the subscription system based on the subscription key.
 	return ChannelWebData3
 }
+
+func (m WsAssetCtxs) Key() string {
+	return keyAssetCtxs(m.Dex)
+}
+
+func (m WsSpotAssetCtxs) Key() string {
+	return keySpotAssetCtxs()
+}
+
+func (m WsUserHistoricalOrders) Key() string {
+	return keyUserHistoricalOrders(m.User)
+}

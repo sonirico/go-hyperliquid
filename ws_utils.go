@@ -173,3 +173,15 @@ func keyWebData3(user string, dex fp.Option[string]) string {
 	}
 	return key(ChannelWebData3, user, dex.UnwrapUnsafe())
 }
+
+func keyAssetCtxs(dex string) string {
+	return key(ChannelAssetCtxs, dex)
+}
+
+func keySpotAssetCtxs() string {
+	return key(ChannelSpotAssetCtxs)
+}
+
+func keyUserHistoricalOrders(user string) string {
+	return key(ChannelUserHistoricalOrders, user)
+}
