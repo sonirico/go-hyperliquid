@@ -83,6 +83,110 @@ func TestReadPumpReconnectsOnTimeout(t *testing.T) {
 	require.NoError(t, client.Close())
 }
 
+// TestReadPumpReconnectsOnConnectionLoss checks that the client reconnects
+// when the server drops the connection, not only when a read times out. The
+// read timeout is left at its default, so only the read error can trigger the
+// reconnect within the test's deadline.
+func TestReadPumpReconnectsOnConnectionLoss(t *testing.T) {
+	tests := []struct {
+		name string
+		drop func(conn *websocket.Conn)
+	}{
+		{
+			name: "connection reset",
+			drop: func(conn *websocket.Conn) {
+				// Close the TCP connection without a close frame (1006).
+				_ = conn.UnderlyingConn().Close()
+			},
+		},
+		{
+			name: "server going away",
+			drop: func(conn *websocket.Conn) {
+				msg := websocket.FormatCloseMessage(websocket.CloseGoingAway, "restart")
+				_ = conn.WriteControl(websocket.CloseMessage, msg, time.Now().Add(time.Second))
+				_ = conn.Close()
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			upgrader := websocket.Upgrader{
+				CheckOrigin: func(*http.Request) bool { return true },
+			}
+			var connectCount atomic.Int32
+
+			server := httptest.NewServer(
+				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					conn, err := upgrader.Upgrade(w, r, nil)
+					if err != nil {
+						return
+					}
+					if connectCount.Add(1) == 1 {
+						tt.drop(conn)
+						return
+					}
+					for {
+						if _, _, err := conn.ReadMessage(); err != nil {
+							_ = conn.Close()
+							return
+						}
+					}
+				}),
+			)
+			defer server.Close()
+
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+
+			client := NewWebsocketClient(server.URL)
+			client.reconnectWait = 10 * time.Millisecond
+			require.NoError(t, client.Connect(ctx))
+			defer func() { require.NoError(t, client.Close()) }()
+
+			require.Eventually(t, func() bool {
+				return connectCount.Load() >= 2
+			}, 2*time.Second, 10*time.Millisecond,
+				"client should reconnect after the server drops the connection")
+		})
+	}
+}
+
+// TestCloseDoesNotReconnect checks that closing the client does not make the
+// read pump dial again.
+func TestCloseDoesNotReconnect(t *testing.T) {
+	upgrader := websocket.Upgrader{
+		CheckOrigin: func(*http.Request) bool { return true },
+	}
+	var connectCount atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		connectCount.Add(1)
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				_ = conn.Close()
+				return
+			}
+		}
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	client := NewWebsocketClient(server.URL)
+	client.reconnectWait = 10 * time.Millisecond
+	require.NoError(t, client.Connect(ctx))
+	require.NoError(t, client.Close())
+
+	time.Sleep(300 * time.Millisecond)
+	require.Equal(t, int32(1), connectCount.Load(), "client must not reconnect after Close")
+}
+
 // TestReconnectBackoffResetsAfterSuccess checks that the reconnect backoff
 // starts over from the initial wait on each outage instead of carrying on from
 // where the previous outage left it.

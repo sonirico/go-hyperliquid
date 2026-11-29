@@ -341,10 +341,13 @@ func (w *WebsocketClient) readPump(ctx context.Context) {
 
 			_, msg, err := w.conn.ReadMessage()
 			if err != nil {
+				// Reconnect on any read error: a timeout, a reset or a close
+				// sent by the server. reconnect returns at once if the client
+				// was closed or the context is done.
+				shouldReconnect = true
 				var netErr net.Error
 				if errors.As(err, &netErr) && netErr.Timeout() {
 					w.logErrf("websocket read timeout, reconnecting")
-					shouldReconnect = true
 					return
 				}
 				if !websocket.IsCloseError(err, websocket.CloseNormalClosure) {
