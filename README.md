@@ -263,12 +263,21 @@ Thanks to all the people who have contributed to this project! 🎉
                 </a>
             </td>
             <td align="center">
+                <a href="https://github.com/wvydev">
+                    <img src="https://avatars.githubusercontent.com/u/356821562?v=4" width="100;" alt="wvydev"/>
+                    <br />
+                    <sub><b>wvydev</b></sub>
+                </a>
+            </td>
+            <td align="center">
                 <a href="https://github.com/Debuggedd">
                     <img src="https://avatars.githubusercontent.com/u/16706921?v=4" width="100;" alt="Debuggedd"/>
                     <br />
                     <sub><b>Alex</b></sub>
                 </a>
             </td>
+		</tr>
+		<tr>
             <td align="center">
                 <a href="https://github.com/ivaaaan">
                     <img src="https://avatars.githubusercontent.com/u/10375456?v=4" width="100;" alt="ivaaaan"/>
@@ -276,8 +285,13 @@ Thanks to all the people who have contributed to this project! 🎉
                     <sub><b>Ivan</b></sub>
                 </a>
             </td>
-		</tr>
-		<tr>
+            <td align="center">
+                <a href="https://github.com/takinanton">
+                    <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
+                    <br />
+                    <sub><b>Anton</b></sub>
+                </a>
+            </td>
             <td align="center">
                 <a href="https://github.com/boyi">
                     <img src="https://avatars.githubusercontent.com/u/1566932?v=4" width="100;" alt="boyi"/>
@@ -300,19 +314,14 @@ Thanks to all the people who have contributed to this project! 🎉
                 </a>
             </td>
             <td align="center">
-                <a href="https://github.com/takinanton">
-                    <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
-                    <br />
-                    <sub><b>Anton</b></sub>
-                </a>
-            </td>
-            <td align="center">
                 <a href="https://github.com/freeeverett">
                     <img src="https://avatars.githubusercontent.com/u/54989739?v=4" width="100;" alt="freeeverett"/>
                     <br />
                     <sub><b>Everett</b></sub>
                 </a>
             </td>
+		</tr>
+		<tr>
             <td align="center">
                 <a href="https://github.com/Iamsohungrynow">
                     <img src="https://avatars.githubusercontent.com/u/261225237?v=4" width="100;" alt="Iamsohungrynow"/>
@@ -320,8 +329,6 @@ Thanks to all the people who have contributed to this project! 🎉
                     <sub><b>Martina</b></sub>
                 </a>
             </td>
-		</tr>
-		<tr>
             <td align="center">
                 <a href="https://github.com/07Vaishnavi-Singh">
                     <img src="https://avatars.githubusercontent.com/u/100015197?v=4" width="100;" alt="07Vaishnavi-Singh"/>
@@ -357,6 +364,8 @@ Thanks to all the people who have contributed to this project! 🎉
                     <sub><b>daatsuka</b></sub>
                 </a>
             </td>
+		</tr>
+		<tr>
             <td align="center">
                 <a href="https://github.com/feeeei">
                     <img src="https://avatars.githubusercontent.com/u/8032930?v=4" width="100;" alt="feeeei"/>
@@ -364,8 +373,6 @@ Thanks to all the people who have contributed to this project! 🎉
                     <sub><b>feeeei</b></sub>
                 </a>
             </td>
-		</tr>
-		<tr>
             <td align="center">
                 <a href="https://github.com/tpkeeper">
                     <img src="https://avatars.githubusercontent.com/u/7260146?v=4" width="100;" alt="tpkeeper"/>
@@ -378,13 +385,6 @@ Thanks to all the people who have contributed to this project! 🎉
                     <img src="https://avatars.githubusercontent.com/u/20184946?v=4" width="100;" alt="vyomshm"/>
                     <br />
                     <sub><b>Vyom</b></sub>
-                </a>
-            </td>
-            <td align="center">
-                <a href="https://github.com/wvydev">
-                    <img src="https://avatars.githubusercontent.com/u/356821562?v=4" width="100;" alt="wvydev"/>
-                    <br />
-                    <sub><b>wvydev</b></sub>
                 </a>
             </td>
 		</tr>
