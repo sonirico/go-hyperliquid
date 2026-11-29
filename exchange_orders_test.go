@@ -348,3 +348,55 @@ func TestNewOrderTypeWireTriggerPrice(t *testing.T) {
 		require.Nil(t, wire.Trigger)
 	})
 }
+
+func TestBulkOrders_Statuses(t *testing.T) {
+	type testCase struct {
+		name     string
+		response string
+		want     []OrderStatus
+	}
+
+	cloid := "0x00000000000000000000000000000001"
+	testCases := []testCase{
+		{
+			name:     "children of a TP/SL grouping wait for the parent fill",
+			response: `{"status":"ok","response":{"type":"order","data":{"statuses":[{"resting":{"oid":1}},"waitingForFill","waitingForFill"]}}}`,
+			want: []OrderStatus{
+				{Resting: &OrderStatusResting{Oid: 1}},
+				{Waiting: "waitingForFill"},
+				{Waiting: "waitingForFill"},
+			},
+		},
+		{
+			name:     "position TP/SL waits for the trigger",
+			response: `{"status":"ok","response":{"type":"order","data":{"statuses":["waitingForTrigger"]}}}`,
+			want:     []OrderStatus{{Waiting: "waitingForTrigger"}},
+		},
+		{
+			name:     "filled order keeps its cloid",
+			response: `{"status":"ok","response":{"type":"order","data":{"statuses":[{"filled":{"totalSz":"0.02","avgPx":"1891.4","oid":2,"cloid":"0x00000000000000000000000000000001"}}]}}}`,
+			want: []OrderStatus{
+				{Filled: &OrderStatusFilled{TotalSz: "0.02", AvgPx: "1891.4", Oid: 2, ClientID: &cloid}},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			ex, _ := newTwapTestExchange(t, tc.response)
+
+			res, err := ex.BulkOrders(
+				context.Background(),
+				[]CreateOrderRequest{{
+					Coin: "BTC", IsBuy: true, Price: 40000, Size: 0.001,
+					OrderType: OrderType{Limit: &LimitOrderType{Tif: TifGtc}},
+				}},
+				nil,
+				NewOrderGroupingNA(),
+			)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.want, res.Data.Statuses)
+		})
+	}
+}

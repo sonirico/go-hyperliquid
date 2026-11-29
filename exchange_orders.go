@@ -30,15 +30,35 @@ type OrderStatusResting struct {
 }
 
 type OrderStatusFilled struct {
-	TotalSz string `json:"totalSz"`
-	AvgPx   string `json:"avgPx"`
-	Oid     int    `json:"oid"`
+	TotalSz  string  `json:"totalSz"`
+	AvgPx    string  `json:"avgPx"`
+	Oid      int     `json:"oid"`
+	ClientID *string `json:"cloid,omitempty"`
 }
 
 type OrderStatus struct {
 	Resting *OrderStatusResting `json:"resting,omitempty"`
 	Filled  *OrderStatusFilled  `json:"filled,omitempty"`
 	Error   *string             `json:"error,omitempty"`
+	// Waiting is "waitingForFill" or "waitingForTrigger": the order was accepted
+	// and has no oid yet. The API sends it as a bare string instead of an object.
+	Waiting string `json:"-"`
+}
+
+func (s *OrderStatus) UnmarshalJSON(data []byte) error {
+	if err := json.Unmarshal(data, &s.Waiting); err == nil {
+		return nil
+	}
+	type plain OrderStatus
+	return json.Unmarshal(data, (*plain)(s))
+}
+
+func (s OrderStatus) MarshalJSON() ([]byte, error) {
+	if s.Waiting != "" {
+		return json.Marshal(s.Waiting)
+	}
+	type plain OrderStatus
+	return json.Marshal(plain(s))
 }
 
 func (s *OrderStatus) String() string {
