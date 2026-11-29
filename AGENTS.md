@@ -79,7 +79,9 @@ Removed server-side and deleted from this repo, do not re-add: `perpDexClassTran
 - Python `json.dumps` adds spaces, Go does not. For string fields that embed JSON (`convertToMultiSigUser.signers`) the server accepts both, but vectors must be generated with compact separators.
 - `outcomeMetaUpdates` and `notification` could not be captured live; their fixtures end in `_docs.json` and come from the docs.
 - The `user` websocket channel was seen with `fills`, `twapHistory` and `twapSliceFills`. `funding`, `liquidation` and `nonUserCancel` come from the docs. To capture the twap events, subscribe to an account whose `twapHistory` shows a running TWAP.
-- Third-party SDKs are not a source of truth: the TypeScript SDK lists `deployerFeeScale` on `perpDexs`, which mainnet does not send, and misses `assetToFundingClamp`, which it does.
+- Third-party SDKs are not a source of truth: the TypeScript SDK lists `deployerFeeScale` on `perpDexs`, which mainnet does not send, and misses `assetToFundingClamp`, which it does. It sends `activateOutcomeDeployer` with `isDeactivate`, which testnet rejects with 422; the docs give `activate: {venueName}` / `deactivate: null`. Use it to find requests, then prove each one on the live server.
+- Requests the TypeScript SDK lists and this repo leaves out: `liquidatable` answers 422; `vaultSummaries`, `validatorL1Votes` and `userBorrowLendInterest` only answered `[]`; `gossipPriorityAuctionStatus` is node-operator data. The HIP-4 `outcomeDeploy` action is documented and not implemented.
+- A spot pair can be named `BASE/QUOTE`. `Info.NameToCoin` maps it to the coin the API uses, as `name_to_coin` does in the Python SDK; the first pair with that name wins.
 
 ## Conventions
 
