@@ -29,11 +29,6 @@ Thank you for your interest in contributing to go-hyperliquid! This document pro
    make install-tools
    ```
 
-5. Set up git hooks (optional but recommended):
-   ```bash
-   make git-hooks
-   ```
-
 ## Development Workflow
 
 ### Making Changes
@@ -108,9 +103,6 @@ make coverage
 
 # Run only short tests
 make test-short
-
-# Run tests excluding examples (CI mode)
-make ci-test
 
 # Run example tests separately
 make examples
@@ -193,7 +185,7 @@ We use GitHub Actions for:
 - **CI**: Run tests, linting, and checks on multiple Go versions
 - **Coverage**: Generate and upload coverage reports
 - **Security**: Run security scans
-- **Release**: Automated releases on tag push
+- **Release**: Automated releases on merge to master
 
 ### Make Targets
 
@@ -201,10 +193,9 @@ Common development commands:
 
 ```bash
 make help           # Show all available targets
-make ci-full        # Run complete CI pipeline locally
-make ci-fmt-check   # Check code formatting (CI mode)
-make ci-lint        # Run linter excluding examples
-make ci-test        # Run tests excluding examples
+make check          # Format, vet and lint
+make test           # Run tests excluding examples
+make verify-live    # Check signatures against testnet
 ```
 
 ## Pull Request Process
@@ -213,7 +204,7 @@ make ci-test        # Run tests excluding examples
 2. **Create** a feature branch
 3. **Make** your changes
 4. **Add** tests for new functionality
-5. **Run** `make ci-full` to ensure everything passes
+5. **Run** `make check` and `make test` to ensure everything passes
 6. **Push** to your fork
 7. **Create** a pull request
 
