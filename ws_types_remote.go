@@ -363,3 +363,41 @@ func (p remoteWebData3SubscriptionPayload) Channel() string {
 func (p remoteWebData3SubscriptionPayload) Key() string {
 	return keyWebData3(p.User, fp.OptionFromPtr(p.Dex))
 }
+
+type remoteAssetCtxsSubscriptionPayload struct {
+	Type string `json:"type"`
+	Dex  string `json:"dex,omitempty"`
+}
+
+func (p remoteAssetCtxsSubscriptionPayload) Channel() string {
+	return p.Type
+}
+
+func (p remoteAssetCtxsSubscriptionPayload) Key() string {
+	return keyAssetCtxs(p.Dex)
+}
+
+type remoteSpotAssetCtxsSubscriptionPayload struct {
+	Type string `json:"type"`
+}
+
+func (p remoteSpotAssetCtxsSubscriptionPayload) Channel() string {
+	return p.Type
+}
+
+func (p remoteSpotAssetCtxsSubscriptionPayload) Key() string {
+	return keySpotAssetCtxs()
+}
+
+type remoteUserHistoricalOrdersSubscriptionPayload struct {
+	Type string `json:"type"`
+	User string `json:"user"`
+}
+
+func (p remoteUserHistoricalOrdersSubscriptionPayload) Channel() string {
+	return p.Type
+}
+
+func (p remoteUserHistoricalOrdersSubscriptionPayload) Key() string {
+	return keyUserHistoricalOrders(p.User)
+}

@@ -1,0 +1,1 @@
+{"channel":"user","data":{"twapHistory":[{"time":1795959272,"state":{"coin":"SOL","user":"0x9d003d4ea17b01542128f8aa4df8dbfb9afa764d","side":"B","sz":"150.0","executedSz":"150.0","executedNtl":"10754.66338","minutes":8,"reduceOnly":false,"randomize":false,"timestamp":1795958790947,"trigger":null,"stopPx":null},"status":{"status":"finished"},"twapId":2891767}]}}

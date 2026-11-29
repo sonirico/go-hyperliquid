@@ -34,6 +34,9 @@ const (
 	ChannelSpotState                   string = "spotState"
 	ChannelAllDexsClearinghouseState   string = "allDexsClearinghouseState"
 	ChannelOutcomeMetaUpdates          string = "outcomeMetaUpdates"
+	ChannelAssetCtxs                   string = "assetCtxs"
+	ChannelSpotAssetCtxs               string = "spotAssetCtxs"
+	ChannelUserHistoricalOrders        string = "userHistoricalOrders"
 	ChannelL2                          string = "l2"
 	ChannelPac                         string = "pac"
 	ChannelSac                         string = "sac"
@@ -133,7 +136,7 @@ type (
 		CrossMarginSummary         *MarginSummary  `json:"crossMarginSummary,omitempty"`
 		CrossMaintenanceMarginUsed string          `json:"crossMaintenanceMarginUsed,omitempty"`
 		Withdrawable               string          `json:"withdrawable,omitempty"`
-		AssetPositions             []AssetPosition `json:"assetPositions,omitempty"`
+		AssetPositions             []AssetPosition `json:"assetPositions"`
 		Time                       int64           `json:"time,omitempty"`
 	}
 
@@ -168,6 +171,8 @@ type (
 		Timestamp int64   `json:"timestamp"`
 		OrigSz    string  `json:"origSz"`
 		Cloid     *string `json:"cloid"`
+		// ReduceOnly is only sent when true.
+		ReduceOnly bool `json:"reduceOnly,omitempty"`
 	}
 
 	WsOrderFills struct {
@@ -198,10 +203,12 @@ type (
 	}
 
 	UserEvents struct {
-		Fills         []WsOrderFill     `json:"fills,omitempty"`
-		Funding       *WsUserFunding    `json:"funding,omitempty"`
-		Liquidation   *WsLiquidation    `json:"liquidation,omitempty"`
-		NonUserCancel []WsNonUserCancel `json:"nonUserCancel,omitempty"`
+		Fills          []WsOrderFill     `json:"fills,omitempty"`
+		Funding        *WsUserFunding    `json:"funding,omitempty"`
+		Liquidation    *WsLiquidation    `json:"liquidation,omitempty"`
+		NonUserCancel  []WsNonUserCancel `json:"nonUserCancel,omitempty"`
+		TwapHistory    []WsTwapHistory   `json:"twapHistory,omitempty"`
+		TwapSliceFills []TwapSliceFill   `json:"twapSliceFills,omitempty"`
 	}
 
 	WsUserFunding struct {
@@ -260,6 +267,19 @@ type (
 	WsTwapStatus struct {
 		Status      string `json:"status"`
 		Description string `json:"description"`
+	}
+
+	WsAssetCtxs struct {
+		Dex  string     `json:"dex"`
+		Ctxs []AssetCtx `json:"ctxs"`
+	}
+
+	WsSpotAssetCtxs []SpotAssetCtx
+
+	WsUserHistoricalOrders struct {
+		IsSnapshot   bool                 `json:"isSnapshot"`
+		User         string               `json:"user"`
+		OrderHistory []OrderQueryResponse `json:"orderHistory"`
 	}
 
 	WsSpotState struct {

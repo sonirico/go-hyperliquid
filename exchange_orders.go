@@ -30,15 +30,35 @@ type OrderStatusResting struct {
 }
 
 type OrderStatusFilled struct {
-	TotalSz string `json:"totalSz"`
-	AvgPx   string `json:"avgPx"`
-	Oid     int    `json:"oid"`
+	TotalSz  string  `json:"totalSz"`
+	AvgPx    string  `json:"avgPx"`
+	Oid      int     `json:"oid"`
+	ClientID *string `json:"cloid,omitempty"`
 }
 
 type OrderStatus struct {
 	Resting *OrderStatusResting `json:"resting,omitempty"`
 	Filled  *OrderStatusFilled  `json:"filled,omitempty"`
 	Error   *string             `json:"error,omitempty"`
+	// Waiting is "waitingForFill" or "waitingForTrigger": the order was accepted
+	// and has no oid yet. The API sends it as a bare string instead of an object.
+	Waiting string `json:"-"`
+}
+
+func (s *OrderStatus) UnmarshalJSON(data []byte) error {
+	if err := json.Unmarshal(data, &s.Waiting); err == nil {
+		return nil
+	}
+	type plain OrderStatus
+	return json.Unmarshal(data, (*plain)(s))
+}
+
+func (s OrderStatus) MarshalJSON() ([]byte, error) {
+	if s.Waiting != "" {
+		return json.Marshal(s.Waiting)
+	}
+	type plain OrderStatus
+	return json.Marshal(plain(s))
 }
 
 func (s *OrderStatus) String() string {
@@ -254,7 +274,6 @@ func newModifyOrderAction(
 	order.Cloid = normalizedCloid
 
 	return ModifyAction{
-		Type:  "modify",
 		Oid:   wireOid,
 		Order: order,
 	}, nil
@@ -270,7 +289,6 @@ func newModifyOrdersAction(
 		if err != nil {
 			return BatchModifyAction{}, fmt.Errorf("failed to create modify request %d: %w", i, err)
 		}
-		modify.Type = ""
 		modifies[i] = modify
 	}
 
@@ -280,35 +298,19 @@ func newModifyOrdersAction(
 	}, nil
 }
 
-// ModifyOrder modifies an existing order
+// ModifyOrder modifies an existing order. It sends a batchModify with one
+// entry, as the Python SDK does: the single modify action answers without the
+// status of the new order.
 func (e *Exchange) ModifyOrder(
 	ctx context.Context,
 	req ModifyOrderRequest,
 ) (result OrderStatus, err error) {
-	resp := APIResponse[OrderResponse]{}
-	action, err := newModifyOrderAction(e, req)
+	statuses, err := e.BulkModifyOrders(ctx, []ModifyOrderRequest{req})
 	if err != nil {
-		return result, fmt.Errorf("failed to create modify action: %w", err)
+		return result, err
 	}
 
-	err = e.executeAction(ctx, action, &resp)
-	if err != nil {
-		err = fmt.Errorf("failed to modify order: %w", err)
-		return
-	}
-
-	if !resp.Ok {
-		err = fmt.Errorf("failed to modify order: %s", resp.Err)
-		return
-	}
-
-	data := resp.Data
-	if len(data.Statuses) == 0 {
-		err = fmt.Errorf("no status for modified order: %s", resp.Err)
-		return
-	}
-
-	return data.Statuses[0], nil
+	return statuses[0], nil
 }
 
 // BulkModifyOrders modifies multiple orders

@@ -342,10 +342,6 @@ func goldenRows(userAddress string) []goldenRow {
 			)
 			return err
 		}},
-		{name: "modify", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.ModifyOrder(ctx, modify)
-			return err
-		}},
 		{name: "batch_modify", call: func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.BulkModifyOrders(ctx, []ModifyOrderRequest{modify})
 			return err
@@ -864,6 +860,69 @@ func goldenRows(userAddress string) []goldenRow {
 		}},
 		{name: "validatorL1Stream", call: func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.ValidatorL1Stream(ctx, "0.04")
+			return err
+		}},
+		{
+			name: "activateOutcomeDeployer_activate",
+			call: func(ctx context.Context, ex *Exchange) error {
+				_, err := ex.ActivateOutcomeDeployer(ctx, "ab")
+				return err
+			},
+		},
+		{
+			name: "activateOutcomeDeployer_deactivate",
+			call: func(ctx context.Context, ex *Exchange) error {
+				_, err := ex.DeactivateOutcomeDeployer(ctx)
+				return err
+			},
+		},
+		{name: "finalizeEvmContract_create", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.FinalizeEvmContractCreate(ctx, 1, 3)
+			return err
+		}},
+		{
+			name: "finalizeEvmContract_firstStorageSlot",
+			call: func(ctx context.Context, ex *Exchange) error {
+				_, err := ex.FinalizeEvmContractFirstStorageSlot(ctx, 1)
+				return err
+			},
+		},
+		{
+			name: "finalizeEvmContract_customStorageSlot",
+			call: func(ctx context.Context, ex *Exchange) error {
+				_, err := ex.FinalizeEvmContractCustomStorageSlot(ctx, 1)
+				return err
+			},
+		},
+		{name: "registerReferrer", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.RegisterReferrer(ctx, "ABC")
+			return err
+		}},
+		{name: "setDisplayName", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.SetDisplayName(ctx, "gopher")
+			return err
+		}},
+		{name: "spotUser_toggleSpotDusting", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.SpotUserToggleSpotDusting(ctx, true)
+			return err
+		}},
+		{name: "subAccountModify", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.SubAccountModify(ctx, goldenOther, "sub2")
+			return err
+		}},
+		{name: "linkStakingUser", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.LinkStakingUser(ctx, goldenOther, false)
+			return err
+		}},
+		{
+			name: "stakingLinkDisableTradingUser",
+			call: func(ctx context.Context, ex *Exchange) error {
+				_, err := ex.StakingLinkDisableTradingUser(ctx, goldenOther)
+				return err
+			},
+		},
+		{name: "userPortfolioMargin", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.UserPortfolioMargin(ctx, goldenOther, true)
 			return err
 		}},
 	}

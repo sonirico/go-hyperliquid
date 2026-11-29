@@ -33,7 +33,9 @@ This Go SDK provides **full feature parity** with the official Python SDK, inclu
 ### Account Management
 
 - **Referral System**: Set referral codes, track referral state
-- **Sub-Accounts**: Create and manage sub-accounts, transfer funds
+- **Sub-Accounts**: Create and manage sub-accounts, transfer funds, `SubAccountModify`
+- **Profile**: `RegisterReferrer`, `SetDisplayName`, `UserPortfolioMargin`, `SpotUserToggleSpotDusting`
+- **Staking Link**: `LinkStakingUser`, `StakingLinkDisableTradingUser`
 - **Multi-Signature**: Convert to multi-sig, execute multi-sig actions
 - **Vault Operations**: Vault deposits, withdrawals, and transfers
 
@@ -44,7 +46,7 @@ This Go SDK provides **full feature parity** with the official Python SDK, inclu
 - **Bridge Operations**: Withdraw from bridge with fee management
 - **Token Delegation**: Stake tokens with validators, `CDeposit`, `CWithdraw`, `CDeposit2`, `ClaimRewards`
 - **Asset Sends**: `SendAsset`, `AgentSendAsset`, `Hip3LiquidatorTransfer`
-- **Spot Trading**: Full spot market support
+- **Spot Trading**: Full spot market support; a pair is named by its coin (`@107`) or as `HYPE/USDC`
 
 ### Advanced Features
 
@@ -60,6 +62,8 @@ This Go SDK provides **full feature parity** with the official Python SDK, inclu
 - **Spot Deployment**: Token registration, genesis, freeze privileges, `SpotDeployEnableQuoteToken`
 - **Perp Deployment**: Asset registration, oracle management, `PerpDeploySetFeeRecipient`, `PerpDeployDisableDex`, `PerpDeploySetSubDeployers`, `PerpDeploySetFundingMultipliers`, `PerpDeploySetFundingInterestRates`, `PerpDeploySetFundingClamps`, `PerpDeployInsertMarginTable`, `PerpDeploySetMarginTableIds`, `PerpDeploySetOpenInterestCaps`, `PerpDeploySetMarginModes`, `PerpDeploySetDeployerFees`, `PerpDeploySetPerpAnnotation`
 - **Hyperliquidity**: Register hyperliquidity assets
+- **EVM Contracts**: `FinalizeEvmContractCreate`, `FinalizeEvmContractFirstStorageSlot`, `FinalizeEvmContractCustomStorageSlot`
+- **Outcome Deployer**: `ActivateOutcomeDeployer`, `DeactivateOutcomeDeployer`
 
 ### Consensus Layer (Validators)
 
@@ -72,12 +76,14 @@ This Go SDK provides **full feature parity** with the official Python SDK, inclu
 - **Market Data**: Real-time L2 book, trades, candles, mid prices
 - **User Events**: Order updates, fills, funding, ledger updates, `UserEvents`, `UserFundings`, `UserNonFundingLedgerUpdates`, `UserTwapSliceFills`, `UserTwapHistory`
 - **Account Streams**: `SpotState`, `AllDexsClearinghouseState`, `ActiveAssetData`, `OutcomeMetaUpdates`
-- **Advanced Streams**: BBO, active asset context, web data v3, `L2`, `Pac`, `Sac`
+- **Advanced Streams**: BBO, active asset context, web data v3, `L2`, `Pac`, `Sac`, `AssetCtxs`, `SpotAssetCtxs`, `UserHistoricalOrders`
 - **Post Requests**: `WebsocketClient.Post` sends `info` and `action` requests over the websocket
 
 ### Info Queries
 
-- **Staking and TWAP**: `DelegatorHistory`, `UserTwapSliceFills`
+- **Staking and TWAP**: `DelegatorHistory`, `UserTwapSliceFills`, `UserTwapSliceFillsByTime`, `TwapHistory`, `ValidatorSummaries`
+- **Market and Exchange**: `RecentTrades`, `ExchangeStatus`, `MaxMarketOrderNtls`, `UsdcRouting`, `GossipRootIps`
+- **Users**: `QuerySubAccounts2`, `LeadingVaults`, `LegalCheck`, `PreTransferCheck`, `IsVip`
 - **Spot and Borrow/Lend**: `SpotDeployState`, `SpotPairDeployAuctionStatus`, `BorrowLendReserveState`
 - **Outcomes**: `OutcomeDeployerLimits`, `OutcomeTemplates`, `SettledOutcome`
 - **Perps**: `PerpAnnotation`, `PerpCategories`, `PerpConciseAnnotations`, `PerpsAtOpenInterestCap`
@@ -98,6 +104,9 @@ Signatures and types changed to match the API wire format:
 - The `webData2` websocket subscription and the `WebData2` types are removed; use `WebData3`
 - `PerpDexClassTransfer`, `SignPerpDexClassTransferAction`, `UserDexAbstraction` and `QueryUserDexAbstractionState` are removed; use `UserSetAbstraction`
 - `SignTokenDelegateAction`, `SignApproveBuilderFee`, `SignConvertToMultiSigUserAction` and `SignMultiSigAction` take the fields the API signs (see their signatures)
+- `ModifyOrder` sends a `batchModify` with one entry and returns the status of the new order; `ModifyAction` has no `Type` field
+- `OrderStatus.Waiting` holds `waitingForFill` or `waitingForTrigger` for orders that have no oid yet
+- `CreateSubAccountResponse.Data` is the address of the new sub-account, a string
 
 ## Usage
 

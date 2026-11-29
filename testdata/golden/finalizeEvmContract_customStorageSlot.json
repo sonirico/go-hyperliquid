@@ -1,0 +1,28 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "finalizeEvmContract",
+    "token": 1,
+    "input": "customStorageSlot"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0xa71b39974eef481800517d873bcab6874badcd32f5c4bed86731dee0c93647e7",
+    "s": "0x3aa5b23cb56495562afbc5425f56a47c9ab18bebf994f3282f37aa726f80ad5a",
+    "v": 27
+  }
+}

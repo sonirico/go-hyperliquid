@@ -815,3 +815,64 @@ func TestUserFundingHistory_UnmarshalJSON(t *testing.T) {
 
 	assertKeysCovered(t, []byte(jsonData), &UserFundingHistory{})
 }
+
+func TestSpotUserState_PortfolioMargin_UnmarshalJSON(t *testing.T) {
+	t.Run("covers every key of the API response", func(t *testing.T) {
+		raw := newTestLiveFixture(t, "spotClearinghouseState_portfolioMargin")
+
+		assertKeysCovered(t, raw, &SpotUserState{})
+	})
+}
+
+func TestPerpDex_UnmarshalJSON(t *testing.T) {
+	t.Run("covers every key of the API response", func(t *testing.T) {
+		raw := newTestLiveFixture(t, "perpDexs")
+
+		assertKeysCovered(t, raw, &[]*PerpDex{})
+	})
+}
+
+func TestTokenDetail_UnmarshalJSON(t *testing.T) {
+	t.Run("covers every key of the API response", func(t *testing.T) {
+		raw := newTestLiveFixture(t, "tokenDetails")
+
+		assertKeysCovered(t, raw, &TokenDetail{})
+	})
+}
+
+func TestAssetCtx_UnmarshalJSON(t *testing.T) {
+	t.Run("covers every key of the API response ctx rows", func(t *testing.T) {
+		var response []json.RawMessage
+		require.NoError(t, json.Unmarshal(newTestLiveFixture(t, "metaAndAssetCtxs"), &response))
+		require.Len(t, response, 2)
+
+		assertKeysCovered(t, response[1], &[]AssetCtx{})
+	})
+}
+
+func TestInfoResponses_UnmarshalJSON(t *testing.T) {
+	tests := []struct {
+		fixture string
+		target  any
+	}{
+		{"recentTrades", &[]Trade{}},
+		{"twapHistory", &[]WsTwapHistory{}},
+		{"userTwapSliceFillsByTime", &[]TwapSliceFill{}},
+		{"subAccounts2", &[]SubAccount2{}},
+		{"validatorSummaries", &[]ValidatorSummary{}},
+		{"leadingVaults", &[]LeadingVault{}},
+		{"legalCheck", &LegalCheck{}},
+		{"preTransferCheck", &PreTransferCheck{}},
+		{"exchangeStatus", &ExchangeStatus{}},
+		{"maxMarketOrderNtls", &[]Tuple2[int, string]{}},
+		{"usdcRouting", &UsdcRouting{}},
+		{"gossipRootIps", &[]string{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.fixture+" covers every key of the API response", func(t *testing.T) {
+			raw := newTestLiveFixture(t, tc.fixture)
+
+			assertKeysCovered(t, raw, tc.target)
+		})
+	}
+}

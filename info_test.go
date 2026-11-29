@@ -2,6 +2,10 @@ package hyperliquid
 
 import (
 	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -1050,4 +1054,120 @@ func TestPerpDexLimits_RequiresNonEmptyDex(t *testing.T) {
 	_, err := info.PerpDexLimits(context.TODO(), "")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "dex parameter is required")
+}
+
+func newTestSpotPairInfo(t *testing.T, response string) (*Info, *map[string]any) {
+	t.Helper()
+
+	var got map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal(body, &got))
+		w.Header().Set("Content-Type", "application/json")
+		_, err = io.WriteString(w, response)
+		require.NoError(t, err)
+	}))
+	t.Cleanup(server.Close)
+
+	spotMeta := &SpotMeta{
+		Universe: []SpotAssetInfo{
+			{Name: "PURR/USDC", Tokens: []int{1, 0}, Index: 0},
+			{Name: "@107", Tokens: []int{150, 0}, Index: 107},
+			{Name: "@200", Tokens: []int{150, 0}, Index: 200},
+		},
+		Tokens: []SpotTokenInfo{
+			{Name: "USDC", Index: 0, SzDecimals: 8},
+			{Name: "PURR", Index: 1, SzDecimals: 0},
+			{Name: "HYPE", Index: 150, SzDecimals: 2},
+		},
+	}
+	return NewInfo(context.TODO(), server.URL, true, &Meta{}, spotMeta, nil), &got
+}
+
+func TestSpotPairName(t *testing.T) {
+	t.Run("the pair name resolves to the asset of the first pair", func(t *testing.T) {
+		info, _ := newTestSpotPairInfo(t, `[]`)
+
+		asset, ok := info.CoinToAsset("HYPE/USDC")
+
+		require.True(t, ok)
+		require.Equal(t, 10107, asset)
+	})
+
+	t.Run("a coin name is returned as is", func(t *testing.T) {
+		info, _ := newTestSpotPairInfo(t, `[]`)
+
+		require.Equal(t, "PURR/USDC", info.NameToCoin("PURR/USDC"))
+		require.Equal(t, "@107", info.NameToCoin("@107"))
+		require.Equal(t, "BTC", info.NameToCoin("BTC"))
+	})
+
+	t.Run("the slippage price reads the mid of the coin", func(t *testing.T) {
+		info, _ := newTestSpotPairInfo(t, `{"@107":"25"}`)
+		exchange := NewExchange(
+			context.TODO(),
+			nil,
+			MainnetAPIURL,
+			&Meta{},
+			"",
+			"",
+			&SpotMeta{},
+			nil,
+		)
+		exchange.info = info
+
+		price, err := exchange.SlippagePrice(context.TODO(), "HYPE/USDC", true, 0, nil)
+
+		require.NoError(t, err)
+		require.Equal(t, 25.0, price)
+	})
+
+	requests := []struct {
+		name     string
+		response string
+		call     func(info *Info) error
+	}{
+		{
+			name:     "l2Book",
+			response: `{"coin":"@107","time":1,"levels":[[],[]]}`,
+			call: func(info *Info) error {
+				_, err := info.L2Snapshot(context.TODO(), "HYPE/USDC")
+				return err
+			},
+		},
+		{
+			name:     "candleSnapshot",
+			response: `[]`,
+			call: func(info *Info) error {
+				_, err := info.CandlesSnapshot(context.TODO(), "HYPE/USDC", "1m", 1, 2)
+				return err
+			},
+		},
+		{
+			name:     "fundingHistory",
+			response: `[]`,
+			call: func(info *Info) error {
+				_, err := info.FundingHistory(context.TODO(), "HYPE/USDC", 1, nil)
+				return err
+			},
+		},
+	}
+	for _, tc := range requests {
+		t.Run(tc.name+" sends the coin of the pair", func(t *testing.T) {
+			info, got := newTestSpotPairInfo(t, tc.response)
+
+			err := tc.call(info)
+
+			require.NoError(t, err)
+			require.Contains(t, mustJSON(t, *got), `"@107"`)
+		})
+	}
+}
+
+func mustJSON(t *testing.T, v any) string {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	require.NoError(t, err)
+	return string(raw)
 }

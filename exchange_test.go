@@ -415,3 +415,31 @@ func TestInjectedL1Signer(t *testing.T) {
 		})
 	}
 }
+
+func TestCreatedAddress(t *testing.T) {
+	const created = "0x1111111111111111111111111111111111111111"
+
+	t.Run("CreateVault returns the vault address", func(t *testing.T) {
+		ex, _ := newTwapTestExchange(
+			t,
+			`{"status":"ok","response":{"type":"createVault","data":"`+created+`"}}`,
+		)
+
+		res, err := ex.CreateVault(context.Background(), "name", "description", 100)
+
+		require.NoError(t, err)
+		require.Equal(t, created, res.Data)
+	})
+
+	t.Run("CreateSubAccount returns the sub-account address", func(t *testing.T) {
+		ex, _ := newTwapTestExchange(
+			t,
+			`{"status":"ok","response":{"type":"createSubAccount","data":"`+created+`"}}`,
+		)
+
+		res, err := ex.CreateSubAccount(context.Background(), "name")
+
+		require.NoError(t, err)
+		require.Equal(t, created, res.Data)
+	})
+}

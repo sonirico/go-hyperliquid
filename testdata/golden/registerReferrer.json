@@ -1,0 +1,27 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "registerReferrer",
+    "code": "ABC"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0xf6d5f1d1a0302360ae5cc9b2c6850891c60f78da553c0396499f04bff7ecd1db",
+    "s": "0x73de9089f7b1ec9d3d429394f30513d6f1eac7eb78a16b73e211f4e9c755c05b",
+    "v": 28
+  }
+}

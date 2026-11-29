@@ -463,6 +463,12 @@ func TestWsMessage_ClearinghouseState(t *testing.T) {
 
 		assertKeysCovered(t, raw, &ClearinghouseStateMessage{})
 	})
+
+	t.Run("covers every key of an account without positions", func(t *testing.T) {
+		raw := newTestWsFixtureData(t, "ws_clearinghouseState_empty")
+
+		assertKeysCovered(t, raw, &ClearinghouseStateMessage{})
+	})
 }
 
 func TestWsMessage_OpenOrders(t *testing.T) {
@@ -498,11 +504,17 @@ func TestWsMessage_TwapStates(t *testing.T) {
 }
 
 func TestWsMessage_UserEvents(t *testing.T) {
-	t.Run("covers every key of the message data", func(t *testing.T) {
-		raw := newTestWsFixtureData(t, "ws_userEvents")
+	for _, fixture := range []string{
+		"ws_userEvents",
+		"ws_userEvents_twapHistory",
+		"ws_userEvents_twapSliceFills",
+	} {
+		t.Run(fixture+" covers every key of the message data", func(t *testing.T) {
+			raw := newTestWsFixtureData(t, fixture)
 
-		assertKeysCovered(t, raw, &UserEvents{})
-	})
+			assertKeysCovered(t, raw, &UserEvents{})
+		})
+	}
 }
 
 func TestWsMessage_UserFundings(t *testing.T) {
@@ -1173,5 +1185,92 @@ func TestWsPost_ConnectionClosed(t *testing.T) {
 
 		require.ErrorIs(t, err, errWsConnectionClosed)
 		require.Nil(t, got)
+	})
+}
+
+func TestWsMessage_AssetCtxs(t *testing.T) {
+	t.Run("covers every key of the message data", func(t *testing.T) {
+		raw := newTestWsFixtureData(t, "ws_assetCtxs")
+
+		assertKeysCovered(t, raw, &WsAssetCtxs{})
+	})
+}
+
+func TestWsMessage_SpotAssetCtxs(t *testing.T) {
+	t.Run("covers every key of the message data", func(t *testing.T) {
+		raw := newTestWsFixtureData(t, "ws_spotAssetCtxs")
+
+		assertKeysCovered(t, raw, &WsSpotAssetCtxs{})
+	})
+}
+
+func TestWsMessage_UserHistoricalOrders(t *testing.T) {
+	t.Run("covers every key of the message data", func(t *testing.T) {
+		raw := newTestWsFixtureData(t, "ws_userHistoricalOrders")
+
+		assertKeysCovered(t, raw, &WsUserHistoricalOrders{})
+	})
+}
+
+func TestAssetCtxsSubscription(t *testing.T) {
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_assetCtxs"))
+		got := make(chan WsAssetCtxs, 1)
+
+		_, err := f.client.AssetCtxs(
+			AssetCtxsSubscriptionParams{},
+			func(msg WsAssetCtxs, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"assetCtxs"}`)
+		msg := requireTestWsMessage(t, got)
+		require.NotEmpty(t, msg.Ctxs)
+	})
+}
+
+func TestSpotAssetCtxsSubscription(t *testing.T) {
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_spotAssetCtxs"))
+		got := make(chan WsSpotAssetCtxs, 1)
+
+		_, err := f.client.SpotAssetCtxs(func(msg WsSpotAssetCtxs, err error) {
+			if err == nil {
+				got <- msg
+			}
+		})
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"spotAssetCtxs"}`)
+		msg := requireTestWsMessage(t, got)
+		require.Equal(t, "PURR/USDC", msg[0].Coin)
+	})
+}
+
+func TestUserHistoricalOrdersSubscription(t *testing.T) {
+	const user = "0xe87195f99c354edf51f90faeaa42af09f2e64580"
+
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_userHistoricalOrders"))
+		got := make(chan WsUserHistoricalOrders, 1)
+
+		_, err := f.client.UserHistoricalOrders(
+			UserHistoricalOrdersSubscriptionParams{User: user},
+			func(msg WsUserHistoricalOrders, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"userHistoricalOrders","user":"`+user+`"}`)
+		msg := requireTestWsMessage(t, got)
+		require.True(t, msg.IsSnapshot)
+		require.NotEmpty(t, msg.OrderHistory)
 	})
 }

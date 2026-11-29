@@ -1,0 +1,39 @@
+{
+  "kind": "user",
+  "action": {
+    "type": "userPortfolioMargin",
+    "user": "0x1111111111111111111111111111111111111111",
+    "enabled": true,
+    "nonce": 1700000000000,
+    "signatureChainId": "0x66eee",
+    "hyperliquidChain": "Testnet"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "HyperliquidTransaction:UserPortfolioMargin",
+  "types": [
+    {
+      "name": "hyperliquidChain",
+      "type": "string"
+    },
+    {
+      "name": "user",
+      "type": "address"
+    },
+    {
+      "name": "enabled",
+      "type": "bool"
+    },
+    {
+      "name": "nonce",
+      "type": "uint64"
+    }
+  ],
+  "signature": {
+    "r": "0xc3ffdc3eabfc1fc0a6012b13303523895a34b74bc6cf8de89ebcc2c9611480fa",
+    "s": "0x596459741ef69c2c2ba14335f363ed5c471fda2aa77e8156dad8f17bfb3de290",
+    "v": 27
+  }
+}

@@ -81,7 +81,7 @@ type AssetCtx struct {
 	Premium      string   `json:"premium"`
 	OraclePx     string   `json:"oraclePx"`
 	MarkPx       string   `json:"markPx"`
-	MidPx        string   `json:"midPx,omitempty"`
+	MidPx        string   `json:"midPx"`
 	ImpactPxs    []string `json:"impactPxs"`
 	DayBaseVlm   string   `json:"dayBaseVlm,omitempty"`
 }
@@ -243,12 +243,23 @@ type SpotBalance struct {
 	Hold     string `json:"hold"`
 	Total    string `json:"total"`
 	EntryNtl string `json:"entryNtl"`
+	// portfolio margin accounts only
+	Ltv      string `json:"ltv,omitempty"`
+	SpotHold string `json:"spotHold,omitempty"`
+	Borrowed string `json:"borrowed,omitempty"`
+	Supplied string `json:"supplied,omitempty"`
 }
 
 //easyjson:skip
 type SpotUserState struct {
 	Balances                         []SpotBalance         `json:"balances"`
 	TokenToAvailableAfterMaintenance []Tuple2[int, string] `json:"tokenToAvailableAfterMaintenance"`
+
+	// portfolio margin accounts only
+	PortfolioMarginEnabled      bool                  `json:"portfolioMarginEnabled,omitempty"`
+	PortfolioMarginRatio        string                `json:"portfolioMarginRatio,omitempty"`
+	TokenToPortfolioBorrowRatio []Tuple2[int, string] `json:"tokenToPortfolioBorrowRatio"`
+	TokenToPortfolioSupplyRatio []Tuple2[int, string] `json:"tokenToPortfolioSupplyRatio"`
 }
 
 type MarginSummary struct {
@@ -267,6 +278,8 @@ type OpenOrder struct {
 	Side      string  `json:"side"`
 	Size      float64 `json:"sz,string"`
 	Timestamp int64   `json:"timestamp"`
+	// ReduceOnly is only sent when true.
+	ReduceOnly bool `json:"reduceOnly,omitempty"`
 }
 
 type FrontendOpenOrder struct {
@@ -673,9 +686,9 @@ type CreateVaultResponse struct {
 }
 
 type CreateSubAccountResponse struct {
-	Status string      `json:"status"`
-	Data   *SubAccount `json:"data,omitempty"`
-	Error  string      `json:"error,omitempty"`
+	Status string `json:"status"`
+	Data   string `json:"data,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 type SetReferrerResponse struct {
@@ -764,9 +777,12 @@ type TokenDetail struct {
 type TokenDetailGenesis struct {
 	UserBalances          [][]string   `json:"userBalances"`
 	ExistingTokenBalances []MixedArray `json:"existingTokenBalances"`
+	BlacklistUsers        []string     `json:"blacklistUsers"`
 }
 
 // PerpDex represents a perpetual DEX
+//
+//easyjson:skip
 type PerpDex struct {
 	Name                     string     `json:"name"`
 	FullName                 string     `json:"fullName"`
@@ -775,6 +791,12 @@ type PerpDex struct {
 	FeeRecipient             *string    `json:"feeRecipient"`
 	AssetToStreamingOiCap    [][]string `json:"assetToStreamingOiCap"`    // Array of [coin, cap] tuples
 	AssetToFundingMultiplier [][]string `json:"assetToFundingMultiplier"` // Array of [coin, multiplier] tuples
+	// Array of [coin, rate] tuples
+	AssetToFundingInterestRate [][]string `json:"assetToFundingInterestRate"`
+	// Array of [coin, clamp] tuples
+	AssetToFundingClamp [][]string `json:"assetToFundingClamp"`
+	// Array of [action, addresses allowed to send it] tuples
+	SubDeployers []Tuple2[string, []string] `json:"subDeployers"`
 }
 
 // PerpDexLimits represents limits for a builder-deployed perp DEX
@@ -981,3 +1003,57 @@ const (
 	OperationTypeBorrow   OperationType = "borrow"
 	OperationTypeRepay    OperationType = "repay"
 )
+
+//easyjson:skip
+type SubAccount2 struct {
+	Name                    string                      `json:"name"`
+	SubAccountUser          string                      `json:"subAccountUser"`
+	Master                  string                      `json:"master"`
+	DexToClearinghouseState []Tuple2[string, UserState] `json:"dexToClearinghouseState"`
+	SpotState               SpotUserState               `json:"spotState"`
+	Abstraction             string                      `json:"abstraction,omitempty"`
+}
+
+type ValidatorSummaryStats struct {
+	UptimeFraction string `json:"uptimeFraction"`
+	PredictedApr   string `json:"predictedApr"`
+	NSamples       int    `json:"nSamples"`
+}
+
+//easyjson:skip
+type ValidatorSummary struct {
+	Validator       string                                  `json:"validator"`
+	Signer          string                                  `json:"signer"`
+	Name            string                                  `json:"name"`
+	Description     string                                  `json:"description"`
+	NRecentBlocks   int                                     `json:"nRecentBlocks"`
+	Stake           int64                                   `json:"stake"`
+	IsJailed        bool                                    `json:"isJailed"`
+	UnjailableAfter *int64                                  `json:"unjailableAfter"`
+	IsActive        bool                                    `json:"isActive"`
+	Commission      string                                  `json:"commission"`
+	Stats           []Tuple2[string, ValidatorSummaryStats] `json:"stats"`
+}
+
+type LegalCheck struct {
+	AcceptedTerms bool   `json:"acceptedTerms"`
+	UserAllowed   bool   `json:"userAllowed"`
+	Restrictions  string `json:"restrictions"`
+}
+
+type PreTransferCheck struct {
+	IsSanctioned  bool   `json:"isSanctioned"`
+	UserExists    bool   `json:"userExists"`
+	Fee           string `json:"fee"`
+	UserHasSentTx bool   `json:"userHasSentTx"`
+}
+
+type ExchangeStatus struct {
+	Time            int64   `json:"time"`
+	SpecialStatuses *string `json:"specialStatuses"`
+}
+
+type UsdcRouting struct {
+	DepositRoute    string `json:"depositRoute"`
+	WithdrawalRoute string `json:"withdrawalRoute"`
+}

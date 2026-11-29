@@ -199,13 +199,6 @@ cases = {
         [trigger_order("tp", 55000.0), trigger_order("sl", 49000.0)], grouping="positionTpsl"
     ),
     "order_priority": lambda: ex.bulk_orders([ENTRY_ORDER], grouping={"p": 1}),
-    "modify": lambda: l1(
-        {
-            "type": "modify",
-            "oid": 123,
-            "order": sg.order_request_to_order_wire(limit_modify(123)["order"], ex.info.name_to_asset("BTC")),
-        }
-    ),
     "batch_modify": lambda: ex.bulk_modify_orders_new([limit_modify(123)]),
     "cancel": lambda: ex.cancel("BTC", 123),
     "cancel_by_cloid": lambda: ex.cancel_by_cloid("BTC", Cloid.from_str(CLOID)),
@@ -401,6 +394,44 @@ cases = {
     "userOutcome_negateOutcome": lambda: l1({"type": "userOutcome", "negateOutcome": {"question": 1, "outcome": 2, "amount": "1.5"}}),
     "authorizeAqav2Role": lambda: l1({"type": "authorizeAqav2Role", "token": 1, "role": "technical"}),
     "validatorL1Stream": lambda: l1({"type": "validatorL1Stream", "riskFreeRate": "0.04"}),
+    "activateOutcomeDeployer_activate": lambda: l1({"type": "activateOutcomeDeployer", "activate": {"venueName": "ab"}}),
+    "activateOutcomeDeployer_deactivate": lambda: l1({"type": "activateOutcomeDeployer", "deactivate": None}),
+    "finalizeEvmContract_create": lambda: l1({"type": "finalizeEvmContract", "token": 1, "input": {"create": {"nonce": 3}}}),
+    "finalizeEvmContract_firstStorageSlot": lambda: l1({"type": "finalizeEvmContract", "token": 1, "input": "firstStorageSlot"}),
+    "finalizeEvmContract_customStorageSlot": lambda: l1({"type": "finalizeEvmContract", "token": 1, "input": "customStorageSlot"}),
+    "registerReferrer": lambda: l1({"type": "registerReferrer", "code": "ABC"}),
+    "setDisplayName": lambda: l1({"type": "setDisplayName", "displayName": "gopher"}),
+    "spotUser_toggleSpotDusting": lambda: l1({"type": "spotUser", "toggleSpotDusting": {"optOut": True}}),
+    "subAccountModify": lambda: l1({"type": "subAccountModify", "subAccountUser": OTHER, "name": "sub2"}),
+    "linkStakingUser": lambda: user(
+        {"type": "linkStakingUser", "user": OTHER, "isFinalize": False, "nonce": NONCE},
+        [
+            {"name": "hyperliquidChain", "type": "string"},
+            {"name": "user", "type": "address"},
+            {"name": "isFinalize", "type": "bool"},
+            {"name": "nonce", "type": "uint64"},
+        ],
+        "HyperliquidTransaction:LinkStakingUser",
+    ),
+    "stakingLinkDisableTradingUser": lambda: user(
+        {"type": "stakingLinkDisableTradingUser", "tradingUser": OTHER, "nonce": NONCE},
+        [
+            {"name": "hyperliquidChain", "type": "string"},
+            {"name": "tradingUser", "type": "address"},
+            {"name": "nonce", "type": "uint64"},
+        ],
+        "HyperliquidTransaction:StakingLinkDisableTradingUser",
+    ),
+    "userPortfolioMargin": lambda: user(
+        {"type": "userPortfolioMargin", "user": OTHER, "enabled": True, "nonce": NONCE},
+        [
+            {"name": "hyperliquidChain", "type": "string"},
+            {"name": "user", "type": "address"},
+            {"name": "enabled", "type": "bool"},
+            {"name": "nonce", "type": "uint64"},
+        ],
+        "HyperliquidTransaction:UserPortfolioMargin",
+    ),
 }
 
 os.makedirs(out_dir, exist_ok=True)
