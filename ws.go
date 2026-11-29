@@ -226,8 +226,11 @@ func (w *WebsocketClient) Connect(ctx context.Context) error {
 
 	w.conn = conn
 
-	go w.readPump(ctx)
-	go w.pingPump(ctx)
+	// connDone is closed when readPump exits, which stops the ping loop of
+	// this connection before a reconnect starts the next one.
+	connDone := make(chan struct{})
+	go w.readPump(ctx, connDone)
+	go w.pingPump(ctx, conn, connDone)
 
 	return w.resubscribeAll()
 }
@@ -310,9 +313,11 @@ func (w *WebsocketClient) close() error {
 
 // Private methods
 
-func (w *WebsocketClient) readPump(ctx context.Context) {
+func (w *WebsocketClient) readPump(ctx context.Context, connDone chan struct{}) {
 	shouldReconnect := false
 	defer func() {
+		close(connDone)
+
 		w.mu.Lock()
 		if w.conn != nil {
 			_ = w.conn.Close() // Ignore close error in defer
@@ -373,7 +378,13 @@ func (w *WebsocketClient) readPump(ctx context.Context) {
 	}
 }
 
-func (w *WebsocketClient) pingPump(ctx context.Context) {
+// pingPump pings the server until conn's readPump exits. A failed ping closes
+// conn, so readPump sees a read error and reconnects.
+func (w *WebsocketClient) pingPump(
+	ctx context.Context,
+	conn *websocket.Conn,
+	connDone <-chan struct{},
+) {
 	ticker := time.NewTicker(pingInterval)
 	defer ticker.Stop()
 
@@ -383,10 +394,12 @@ func (w *WebsocketClient) pingPump(ctx context.Context) {
 			return
 		case <-ctx.Done():
 			return
+		case <-connDone:
+			return
 		case <-ticker.C:
 			if err := w.sendPing(); err != nil {
 				w.logErrf("ping error: %v", err)
-				w.reconnect(ctx)
+				_ = conn.Close()
 				return
 			}
 		}

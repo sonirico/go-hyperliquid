@@ -10,6 +10,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -150,6 +152,69 @@ func TestReadPumpReconnectsOnConnectionLoss(t *testing.T) {
 				"client should reconnect after the server drops the connection")
 		})
 	}
+}
+
+// countPingPumps returns the number of running pingPump goroutines.
+func countPingPumps() int {
+	buf := make([]byte, 1<<20)
+	for {
+		n := runtime.Stack(buf, true)
+		if n < len(buf) {
+			buf = buf[:n]
+			break
+		}
+		buf = make([]byte, 2*len(buf))
+	}
+	return strings.Count(string(buf), "(*WebsocketClient).pingPump(")
+}
+
+// TestReconnectKeepsOnePingPump checks that a reconnect stops the ping loop of
+// the old connection, so ping loops do not pile up across reconnects.
+func TestReconnectKeepsOnePingPump(t *testing.T) {
+	const drops = 5
+
+	upgrader := websocket.Upgrader{
+		CheckOrigin: func(*http.Request) bool { return true },
+	}
+	var connectCount atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		if connectCount.Add(1) <= drops {
+			_ = conn.UnderlyingConn().Close()
+			return
+		}
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				_ = conn.Close()
+				return
+			}
+		}
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Let ping loops left by earlier tests' clients exit.
+	require.Eventually(t, func() bool { return countPingPumps() == 0 },
+		time.Second, 10*time.Millisecond)
+
+	client := NewWebsocketClient(server.URL)
+	client.reconnectWait = 10 * time.Millisecond
+	require.NoError(t, client.Connect(ctx))
+	defer func() { require.NoError(t, client.Close()) }()
+
+	require.Eventually(t, func() bool {
+		return connectCount.Load() > drops
+	}, 2*time.Second, 10*time.Millisecond, "client should reconnect after each drop")
+
+	require.Eventually(t, func() bool { return countPingPumps() == 1 },
+		time.Second, 10*time.Millisecond,
+		"expected 1 ping loop after %d reconnects, got %d", drops, countPingPumps())
 }
 
 // TestCloseDoesNotReconnect checks that closing the client does not make the
