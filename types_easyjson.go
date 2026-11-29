@@ -4234,6 +4234,24 @@ func easyjson6601e8cdDecodeGithubComSoniricoGoHyperliquid31(in *jlexer.Lexer, ou
 			} else {
 				out.Ltv = string(in.String())
 			}
+		case "spotHold":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.SpotHold = string(in.String())
+			}
+		case "borrowed":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Borrowed = string(in.String())
+			}
+		case "supplied":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Supplied = string(in.String())
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -4277,6 +4295,21 @@ func easyjson6601e8cdEncodeGithubComSoniricoGoHyperliquid31(out *jwriter.Writer,
 		const prefix string = ",\"ltv\":"
 		out.RawString(prefix)
 		out.String(string(in.Ltv))
+	}
+	if in.SpotHold != "" {
+		const prefix string = ",\"spotHold\":"
+		out.RawString(prefix)
+		out.String(string(in.SpotHold))
+	}
+	if in.Borrowed != "" {
+		const prefix string = ",\"borrowed\":"
+		out.RawString(prefix)
+		out.String(string(in.Borrowed))
+	}
+	if in.Supplied != "" {
+		const prefix string = ",\"supplied\":"
+		out.RawString(prefix)
+		out.String(string(in.Supplied))
 	}
 	out.RawByte('}')
 }

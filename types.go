@@ -243,7 +243,11 @@ type SpotBalance struct {
 	Hold     string `json:"hold"`
 	Total    string `json:"total"`
 	EntryNtl string `json:"entryNtl"`
+	// portfolio margin accounts only
 	Ltv      string `json:"ltv,omitempty"`
+	SpotHold string `json:"spotHold,omitempty"`
+	Borrowed string `json:"borrowed,omitempty"`
+	Supplied string `json:"supplied,omitempty"`
 }
 
 //easyjson:skip
