@@ -168,6 +168,8 @@ type (
 		Timestamp int64   `json:"timestamp"`
 		OrigSz    string  `json:"origSz"`
 		Cloid     *string `json:"cloid"`
+		// ReduceOnly is only sent when true.
+		ReduceOnly bool `json:"reduceOnly,omitempty"`
 	}
 
 	WsOrderFills struct {

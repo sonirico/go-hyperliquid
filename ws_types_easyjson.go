@@ -2520,6 +2520,12 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid21(in *jlexer.Lexer, ou
 					*out.Cloid = string(in.String())
 				}
 			}
+		case "reduceOnly":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.ReduceOnly = bool(in.Bool())
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -2577,6 +2583,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid21(out *jwriter.Writer,
 		} else {
 			out.String(string(*in.Cloid))
 		}
+	}
+	if in.ReduceOnly {
+		const prefix string = ",\"reduceOnly\":"
+		out.RawString(prefix)
+		out.Bool(bool(in.ReduceOnly))
 	}
 	out.RawByte('}')
 }
