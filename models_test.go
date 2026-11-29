@@ -815,3 +815,27 @@ func TestUserFundingHistory_UnmarshalJSON(t *testing.T) {
 
 	assertKeysCovered(t, []byte(jsonData), &UserFundingHistory{})
 }
+
+func TestSpotUserState_PortfolioMargin_UnmarshalJSON(t *testing.T) {
+	t.Run("covers every key of the API response", func(t *testing.T) {
+		raw := newTestLiveFixture(t, "spotClearinghouseState_portfolioMargin")
+
+		assertKeysCovered(t, raw, &SpotUserState{})
+	})
+}
+
+func TestPerpDex_UnmarshalJSON(t *testing.T) {
+	t.Run("covers every key of the API response", func(t *testing.T) {
+		raw := newTestLiveFixture(t, "perpDexs")
+
+		assertKeysCovered(t, raw, &[]*PerpDex{})
+	})
+}
+
+func TestTokenDetail_UnmarshalJSON(t *testing.T) {
+	t.Run("covers every key of the API response", func(t *testing.T) {
+		raw := newTestLiveFixture(t, "tokenDetails")
+
+		assertKeysCovered(t, raw, &TokenDetail{})
+	})
+}

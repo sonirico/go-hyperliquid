@@ -243,12 +243,19 @@ type SpotBalance struct {
 	Hold     string `json:"hold"`
 	Total    string `json:"total"`
 	EntryNtl string `json:"entryNtl"`
+	Ltv      string `json:"ltv,omitempty"`
 }
 
 //easyjson:skip
 type SpotUserState struct {
 	Balances                         []SpotBalance         `json:"balances"`
 	TokenToAvailableAfterMaintenance []Tuple2[int, string] `json:"tokenToAvailableAfterMaintenance"`
+
+	// portfolio margin accounts only
+	PortfolioMarginEnabled      bool                  `json:"portfolioMarginEnabled,omitempty"`
+	PortfolioMarginRatio        string                `json:"portfolioMarginRatio,omitempty"`
+	TokenToPortfolioBorrowRatio []Tuple2[int, string] `json:"tokenToPortfolioBorrowRatio"`
+	TokenToPortfolioSupplyRatio []Tuple2[int, string] `json:"tokenToPortfolioSupplyRatio"`
 }
 
 type MarginSummary struct {
@@ -267,6 +274,8 @@ type OpenOrder struct {
 	Side      string  `json:"side"`
 	Size      float64 `json:"sz,string"`
 	Timestamp int64   `json:"timestamp"`
+	// ReduceOnly is only sent when true.
+	ReduceOnly bool `json:"reduceOnly,omitempty"`
 }
 
 type FrontendOpenOrder struct {
@@ -764,9 +773,12 @@ type TokenDetail struct {
 type TokenDetailGenesis struct {
 	UserBalances          [][]string   `json:"userBalances"`
 	ExistingTokenBalances []MixedArray `json:"existingTokenBalances"`
+	BlacklistUsers        []string     `json:"blacklistUsers"`
 }
 
 // PerpDex represents a perpetual DEX
+//
+//easyjson:skip
 type PerpDex struct {
 	Name                     string     `json:"name"`
 	FullName                 string     `json:"fullName"`
@@ -775,6 +787,12 @@ type PerpDex struct {
 	FeeRecipient             *string    `json:"feeRecipient"`
 	AssetToStreamingOiCap    [][]string `json:"assetToStreamingOiCap"`    // Array of [coin, cap] tuples
 	AssetToFundingMultiplier [][]string `json:"assetToFundingMultiplier"` // Array of [coin, multiplier] tuples
+	// Array of [coin, rate] tuples
+	AssetToFundingInterestRate [][]string `json:"assetToFundingInterestRate"`
+	// Array of [coin, clamp] tuples
+	AssetToFundingClamp [][]string `json:"assetToFundingClamp"`
+	// Array of [action, addresses allowed to send it] tuples
+	SubDeployers []Tuple2[string, []string] `json:"subDeployers"`
 }
 
 // PerpDexLimits represents limits for a builder-deployed perp DEX

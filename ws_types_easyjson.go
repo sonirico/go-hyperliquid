@@ -1309,6 +1309,76 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid13(in *jlexer.Lexer, ou
 				}
 				in.Delim(']')
 			}
+		case "portfolioMarginEnabled":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.PortfolioMarginEnabled = bool(in.Bool())
+			}
+		case "portfolioMarginRatio":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.PortfolioMarginRatio = string(in.String())
+			}
+		case "tokenToPortfolioBorrowRatio":
+			if in.IsNull() {
+				in.Skip()
+				out.TokenToPortfolioBorrowRatio = nil
+			} else {
+				in.Delim('[')
+				if out.TokenToPortfolioBorrowRatio == nil {
+					if !in.IsDelim(']') {
+						out.TokenToPortfolioBorrowRatio = make([]Tuple2[int, string], 0, 2)
+					} else {
+						out.TokenToPortfolioBorrowRatio = []Tuple2[int, string]{}
+					}
+				} else {
+					out.TokenToPortfolioBorrowRatio = (out.TokenToPortfolioBorrowRatio)[:0]
+				}
+				for !in.IsDelim(']') {
+					var v12 Tuple2[int, string]
+					if in.IsNull() {
+						in.Skip()
+					} else {
+						if data := in.Raw(); in.Ok() {
+							in.AddError((v12).UnmarshalJSON(data))
+						}
+					}
+					out.TokenToPortfolioBorrowRatio = append(out.TokenToPortfolioBorrowRatio, v12)
+					in.WantComma()
+				}
+				in.Delim(']')
+			}
+		case "tokenToPortfolioSupplyRatio":
+			if in.IsNull() {
+				in.Skip()
+				out.TokenToPortfolioSupplyRatio = nil
+			} else {
+				in.Delim('[')
+				if out.TokenToPortfolioSupplyRatio == nil {
+					if !in.IsDelim(']') {
+						out.TokenToPortfolioSupplyRatio = make([]Tuple2[int, string], 0, 2)
+					} else {
+						out.TokenToPortfolioSupplyRatio = []Tuple2[int, string]{}
+					}
+				} else {
+					out.TokenToPortfolioSupplyRatio = (out.TokenToPortfolioSupplyRatio)[:0]
+				}
+				for !in.IsDelim(']') {
+					var v13 Tuple2[int, string]
+					if in.IsNull() {
+						in.Skip()
+					} else {
+						if data := in.Raw(); in.Ok() {
+							in.AddError((v13).UnmarshalJSON(data))
+						}
+					}
+					out.TokenToPortfolioSupplyRatio = append(out.TokenToPortfolioSupplyRatio, v13)
+					in.WantComma()
+				}
+				in.Delim(']')
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -1330,11 +1400,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid13(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v12, v13 := range in.Balances {
-				if v12 > 0 {
+			for v14, v15 := range in.Balances {
+				if v14 > 0 {
 					out.RawByte(',')
 				}
-				(v13).MarshalEasyJSON(out)
+				(v15).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -1346,11 +1416,53 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid13(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v14, v15 := range in.TokenToAvailableAfterMaintenance {
-				if v14 > 0 {
+			for v16, v17 := range in.TokenToAvailableAfterMaintenance {
+				if v16 > 0 {
 					out.RawByte(',')
 				}
-				out.Raw((v15).MarshalJSON())
+				out.Raw((v17).MarshalJSON())
+			}
+			out.RawByte(']')
+		}
+	}
+	if in.PortfolioMarginEnabled {
+		const prefix string = ",\"portfolioMarginEnabled\":"
+		out.RawString(prefix)
+		out.Bool(bool(in.PortfolioMarginEnabled))
+	}
+	if in.PortfolioMarginRatio != "" {
+		const prefix string = ",\"portfolioMarginRatio\":"
+		out.RawString(prefix)
+		out.String(string(in.PortfolioMarginRatio))
+	}
+	{
+		const prefix string = ",\"tokenToPortfolioBorrowRatio\":"
+		out.RawString(prefix)
+		if in.TokenToPortfolioBorrowRatio == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+			out.RawString("null")
+		} else {
+			out.RawByte('[')
+			for v18, v19 := range in.TokenToPortfolioBorrowRatio {
+				if v18 > 0 {
+					out.RawByte(',')
+				}
+				out.Raw((v19).MarshalJSON())
+			}
+			out.RawByte(']')
+		}
+	}
+	{
+		const prefix string = ",\"tokenToPortfolioSupplyRatio\":"
+		out.RawString(prefix)
+		if in.TokenToPortfolioSupplyRatio == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+			out.RawString("null")
+		} else {
+			out.RawByte('[')
+			for v20, v21 := range in.TokenToPortfolioSupplyRatio {
+				if v20 > 0 {
+					out.RawByte(',')
+				}
+				out.Raw((v21).MarshalJSON())
 			}
 			out.RawByte(']')
 		}
@@ -1399,13 +1511,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid14(in *jlexer.Lexer, ou
 					out.Fills = (out.Fills)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v16 WsOrderFill
+					var v22 WsOrderFill
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v16).UnmarshalEasyJSON(in)
+						(v22).UnmarshalEasyJSON(in)
 					}
-					out.Fills = append(out.Fills, v16)
+					out.Fills = append(out.Fills, v22)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -1441,11 +1553,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid14(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v17, v18 := range in.Fills {
-				if v17 > 0 {
+			for v23, v24 := range in.Fills {
+				if v23 > 0 {
 					out.RawByte(',')
 				}
-				(v18).MarshalEasyJSON(out)
+				(v24).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -2154,34 +2266,34 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid20(in *jlexer.Lexer, ou
 					out.Levels = (out.Levels)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v19 []WsL2LevelUpdate
+					var v25 []WsL2LevelUpdate
 					if in.IsNull() {
 						in.Skip()
-						v19 = nil
+						v25 = nil
 					} else {
 						in.Delim('[')
-						if v19 == nil {
+						if v25 == nil {
 							if !in.IsDelim(']') {
-								v19 = make([]WsL2LevelUpdate, 0, 2)
+								v25 = make([]WsL2LevelUpdate, 0, 2)
 							} else {
-								v19 = []WsL2LevelUpdate{}
+								v25 = []WsL2LevelUpdate{}
 							}
 						} else {
-							v19 = (v19)[:0]
+							v25 = (v25)[:0]
 						}
 						for !in.IsDelim(']') {
-							var v20 WsL2LevelUpdate
+							var v26 WsL2LevelUpdate
 							if in.IsNull() {
 								in.Skip()
 							} else {
-								(v20).UnmarshalEasyJSON(in)
+								(v26).UnmarshalEasyJSON(in)
 							}
-							v19 = append(v19, v20)
+							v25 = append(v25, v26)
 							in.WantComma()
 						}
 						in.Delim(']')
 					}
-					out.Levels = append(out.Levels, v19)
+					out.Levels = append(out.Levels, v25)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -2202,34 +2314,34 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid20(in *jlexer.Lexer, ou
 					out.Removed = (out.Removed)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v21 []int
+					var v27 []int
 					if in.IsNull() {
 						in.Skip()
-						v21 = nil
+						v27 = nil
 					} else {
 						in.Delim('[')
-						if v21 == nil {
+						if v27 == nil {
 							if !in.IsDelim(']') {
-								v21 = make([]int, 0, 8)
+								v27 = make([]int, 0, 8)
 							} else {
-								v21 = []int{}
+								v27 = []int{}
 							}
 						} else {
-							v21 = (v21)[:0]
+							v27 = (v27)[:0]
 						}
 						for !in.IsDelim(']') {
-							var v22 int
+							var v28 int
 							if in.IsNull() {
 								in.Skip()
 							} else {
-								v22 = int(in.Int())
+								v28 = int(in.Int())
 							}
-							v21 = append(v21, v22)
+							v27 = append(v27, v28)
 							in.WantComma()
 						}
 						in.Delim(']')
 					}
-					out.Removed = append(out.Removed, v21)
+					out.Removed = append(out.Removed, v27)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -2265,19 +2377,19 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid20(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v23, v24 := range in.Levels {
-				if v23 > 0 {
+			for v29, v30 := range in.Levels {
+				if v29 > 0 {
 					out.RawByte(',')
 				}
-				if v24 == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+				if v30 == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
 					out.RawString("null")
 				} else {
 					out.RawByte('[')
-					for v25, v26 := range v24 {
-						if v25 > 0 {
+					for v31, v32 := range v30 {
+						if v31 > 0 {
 							out.RawByte(',')
 						}
-						(v26).MarshalEasyJSON(out)
+						(v32).MarshalEasyJSON(out)
 					}
 					out.RawByte(']')
 				}
@@ -2292,19 +2404,19 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid20(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v27, v28 := range in.Removed {
-				if v27 > 0 {
+			for v33, v34 := range in.Removed {
+				if v33 > 0 {
 					out.RawByte(',')
 				}
-				if v28 == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+				if v34 == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
 					out.RawString("null")
 				} else {
 					out.RawByte('[')
-					for v29, v30 := range v28 {
-						if v29 > 0 {
+					for v35, v36 := range v34 {
+						if v35 > 0 {
 							out.RawByte(',')
 						}
-						out.Int(int(v30))
+						out.Int(int(v36))
 					}
 					out.RawByte(']')
 				}
@@ -2727,13 +2839,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid23(in *jlexer.Lexer, ou
 					out.Fundings = (out.Fundings)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v31 WsUserFunding
+					var v37 WsUserFunding
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v31).UnmarshalEasyJSON(in)
+						(v37).UnmarshalEasyJSON(in)
 					}
-					out.Fundings = append(out.Fundings, v31)
+					out.Fundings = append(out.Fundings, v37)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -2769,11 +2881,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid23(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v32, v33 := range in.Fundings {
-				if v32 > 0 {
+			for v38, v39 := range in.Fundings {
+				if v38 > 0 {
 					out.RawByte(',')
 				}
-				(v33).MarshalEasyJSON(out)
+				(v39).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -2834,13 +2946,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid24(in *jlexer.Lexer, ou
 					out.Fills = (out.Fills)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v34 WsOrderFill
+					var v40 WsOrderFill
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v34).UnmarshalEasyJSON(in)
+						(v40).UnmarshalEasyJSON(in)
 					}
-					out.Fills = append(out.Fills, v34)
+					out.Fills = append(out.Fills, v40)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -2889,13 +3001,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid24(in *jlexer.Lexer, ou
 					out.NonUserCancel = (out.NonUserCancel)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v35 WsNonUserCancel
+					var v41 WsNonUserCancel
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v35).UnmarshalEasyJSON(in)
+						(v41).UnmarshalEasyJSON(in)
 					}
-					out.NonUserCancel = append(out.NonUserCancel, v35)
+					out.NonUserCancel = append(out.NonUserCancel, v41)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -2920,11 +3032,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid24(out *jwriter.Writer,
 		out.RawString(prefix[1:])
 		{
 			out.RawByte('[')
-			for v36, v37 := range in.Fills {
-				if v36 > 0 {
+			for v42, v43 := range in.Fills {
+				if v42 > 0 {
 					out.RawByte(',')
 				}
-				(v37).MarshalEasyJSON(out)
+				(v43).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -2959,11 +3071,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid24(out *jwriter.Writer,
 		}
 		{
 			out.RawByte('[')
-			for v38, v39 := range in.NonUserCancel {
-				if v38 > 0 {
+			for v44, v45 := range in.NonUserCancel {
+				if v44 > 0 {
 					out.RawByte(',')
 				}
-				(v39).MarshalEasyJSON(out)
+				(v45).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -3256,13 +3368,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid26(in *jlexer.Lexer, ou
 					out.Users = (out.Users)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v40 string
+					var v46 string
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						v40 = string(in.String())
+						v46 = string(in.String())
 					}
-					out.Users = append(out.Users, v40)
+					out.Users = append(out.Users, v46)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -3323,11 +3435,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid26(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v41, v42 := range in.Users {
-				if v41 > 0 {
+			for v47, v48 := range in.Users {
+				if v47 > 0 {
 					out.RawByte(',')
 				}
-				out.String(string(v42))
+				out.String(string(v48))
 			}
 			out.RawByte(']')
 		}
@@ -3388,13 +3500,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid27(in *jlexer.Lexer, ou
 					out.Balances = (out.Balances)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v43 SpotBalance
+					var v49 SpotBalance
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v43).UnmarshalEasyJSON(in)
+						(v49).UnmarshalEasyJSON(in)
 					}
-					out.Balances = append(out.Balances, v43)
+					out.Balances = append(out.Balances, v49)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -3419,11 +3531,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid27(out *jwriter.Writer,
 		out.RawString(prefix[1:])
 		{
 			out.RawByte('[')
-			for v44, v45 := range in.Balances {
-				if v44 > 0 {
+			for v50, v51 := range in.Balances {
+				if v50 > 0 {
 					out.RawByte(',')
 				}
-				(v45).MarshalEasyJSON(out)
+				(v51).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -3538,13 +3650,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid28(in *jlexer.Lexer, ou
 					out.ImpactPxs = (out.ImpactPxs)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v46 string
+					var v52 string
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						v46 = string(in.String())
+						v52 = string(in.String())
 					}
-					out.ImpactPxs = append(out.ImpactPxs, v46)
+					out.ImpactPxs = append(out.ImpactPxs, v52)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -3631,11 +3743,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid28(out *jwriter.Writer,
 		out.RawString(prefix)
 		{
 			out.RawByte('[')
-			for v47, v48 := range in.ImpactPxs {
-				if v47 > 0 {
+			for v53, v54 := range in.ImpactPxs {
+				if v53 > 0 {
 					out.RawByte(',')
 				}
-				out.String(string(v48))
+				out.String(string(v54))
 			}
 			out.RawByte(']')
 		}
@@ -3912,13 +4024,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid30(in *jlexer.Lexer, ou
 						*out.PerpsAtOpenInterestCap = (*out.PerpsAtOpenInterestCap)[:0]
 					}
 					for !in.IsDelim(']') {
-						var v49 string
+						var v55 string
 						if in.IsNull() {
 							in.Skip()
 						} else {
-							v49 = string(in.String())
+							v55 = string(in.String())
 						}
-						*out.PerpsAtOpenInterestCap = append(*out.PerpsAtOpenInterestCap, v49)
+						*out.PerpsAtOpenInterestCap = append(*out.PerpsAtOpenInterestCap, v55)
 						in.WantComma()
 					}
 					in.Delim(']')
@@ -3947,13 +4059,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid30(in *jlexer.Lexer, ou
 						*out.LeadingVaults = (*out.LeadingVaults)[:0]
 					}
 					for !in.IsDelim(']') {
-						var v50 LeadingVault
+						var v56 LeadingVault
 						if in.IsNull() {
 							in.Skip()
 						} else {
-							(v50).UnmarshalEasyJSON(in)
+							(v56).UnmarshalEasyJSON(in)
 						}
-						*out.LeadingVaults = append(*out.LeadingVaults, v50)
+						*out.LeadingVaults = append(*out.LeadingVaults, v56)
 						in.WantComma()
 					}
 					in.Delim(']')
@@ -3985,11 +4097,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid30(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v51, v52 := range *in.PerpsAtOpenInterestCap {
-				if v51 > 0 {
+			for v57, v58 := range *in.PerpsAtOpenInterestCap {
+				if v57 > 0 {
 					out.RawByte(',')
 				}
-				out.String(string(v52))
+				out.String(string(v58))
 			}
 			out.RawByte(']')
 		}
@@ -4001,11 +4113,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid30(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v53, v54 := range *in.LeadingVaults {
-				if v53 > 0 {
+			for v59, v60 := range *in.LeadingVaults {
+				if v59 > 0 {
 					out.RawByte(',')
 				}
-				(v54).MarshalEasyJSON(out)
+				(v60).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -4466,13 +4578,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid33(in *jlexer.Lexer, ou
 					out.Orders = (out.Orders)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v55 FrontendOpenOrder
+					var v61 FrontendOpenOrder
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v55).UnmarshalEasyJSON(in)
+						(v61).UnmarshalEasyJSON(in)
 					}
-					out.Orders = append(out.Orders, v55)
+					out.Orders = append(out.Orders, v61)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -4508,11 +4620,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid33(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v56, v57 := range in.Orders {
-				if v56 > 0 {
+			for v62, v63 := range in.Orders {
+				if v62 > 0 {
 					out.RawByte(',')
 				}
-				(v57).MarshalEasyJSON(out)
+				(v63).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -4807,34 +4919,34 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid37(in *jlexer.Lexer, ou
 					out.Levels = (out.Levels)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v58 []Level
+					var v64 []Level
 					if in.IsNull() {
 						in.Skip()
-						v58 = nil
+						v64 = nil
 					} else {
 						in.Delim('[')
-						if v58 == nil {
+						if v64 == nil {
 							if !in.IsDelim(']') {
-								v58 = make([]Level, 0, 2)
+								v64 = make([]Level, 0, 2)
 							} else {
-								v58 = []Level{}
+								v64 = []Level{}
 							}
 						} else {
-							v58 = (v58)[:0]
+							v64 = (v64)[:0]
 						}
 						for !in.IsDelim(']') {
-							var v59 Level
+							var v65 Level
 							if in.IsNull() {
 								in.Skip()
 							} else {
-								(v59).UnmarshalEasyJSON(in)
+								(v65).UnmarshalEasyJSON(in)
 							}
-							v58 = append(v58, v59)
+							v64 = append(v64, v65)
 							in.WantComma()
 						}
 						in.Delim(']')
 					}
-					out.Levels = append(out.Levels, v58)
+					out.Levels = append(out.Levels, v64)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -4871,19 +4983,19 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid37(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v60, v61 := range in.Levels {
-				if v60 > 0 {
+			for v66, v67 := range in.Levels {
+				if v66 > 0 {
 					out.RawByte(',')
 				}
-				if v61 == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+				if v67 == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
 					out.RawString("null")
 				} else {
 					out.RawByte('[')
-					for v62, v63 := range v61 {
-						if v62 > 0 {
+					for v68, v69 := range v67 {
+						if v68 > 0 {
 							out.RawByte(',')
 						}
-						(v63).MarshalEasyJSON(out)
+						(v69).MarshalEasyJSON(out)
 					}
 					out.RawByte(']')
 				}
@@ -5278,13 +5390,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid41(in *jlexer.Lexer, ou
 					out.AssetPositions = (out.AssetPositions)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v64 AssetPosition
+					var v70 AssetPosition
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v64).UnmarshalEasyJSON(in)
+						(v70).UnmarshalEasyJSON(in)
 					}
-					out.AssetPositions = append(out.AssetPositions, v64)
+					out.AssetPositions = append(out.AssetPositions, v70)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -5355,11 +5467,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid41(out *jwriter.Writer,
 		}
 		{
 			out.RawByte('[')
-			for v65, v66 := range in.AssetPositions {
-				if v65 > 0 {
+			for v71, v72 := range in.AssetPositions {
+				if v71 > 0 {
 					out.RawByte(',')
 				}
-				(v66).MarshalEasyJSON(out)
+				(v72).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -5606,13 +5718,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid43(in *jlexer.Lexer, ou
 					out.Bbo = (out.Bbo)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v67 Level
+					var v73 Level
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v67).UnmarshalEasyJSON(in)
+						(v73).UnmarshalEasyJSON(in)
 					}
-					out.Bbo = append(out.Bbo, v67)
+					out.Bbo = append(out.Bbo, v73)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -5648,11 +5760,11 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid43(out *jwriter.Writer,
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v68, v69 := range in.Bbo {
-				if v68 > 0 {
+			for v74, v75 := range in.Bbo {
+				if v74 > 0 {
 					out.RawByte(',')
 				}
-				(v69).MarshalEasyJSON(out)
+				(v75).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -5706,13 +5818,13 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid44(in *jlexer.Lexer, ou
 				for !in.IsDelim('}') {
 					key := string(in.String())
 					in.WantColon()
-					var v70 string
+					var v76 string
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						v70 = string(in.String())
+						v76 = string(in.String())
 					}
-					(out.Mids)[key] = v70
+					(out.Mids)[key] = v76
 					in.WantComma()
 				}
 				in.Delim('}')
@@ -5738,16 +5850,16 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid44(out *jwriter.Writer,
 			out.RawString(`null`)
 		} else {
 			out.RawByte('{')
-			v71First := true
-			for v71Name, v71Value := range in.Mids {
-				if v71First {
-					v71First = false
+			v77First := true
+			for v77Name, v77Value := range in.Mids {
+				if v77First {
+					v77First = false
 				} else {
 					out.RawByte(',')
 				}
-				out.String(string(v71Name))
+				out.String(string(v77Name))
 				out.RawByte(':')
-				out.String(string(v71Value))
+				out.String(string(v77Value))
 			}
 			out.RawByte('}')
 		}
