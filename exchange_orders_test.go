@@ -376,7 +376,14 @@ func TestBulkOrders_Statuses(t *testing.T) {
 			name:     "filled order keeps its cloid",
 			response: `{"status":"ok","response":{"type":"order","data":{"statuses":[{"filled":{"totalSz":"0.02","avgPx":"1891.4","oid":2,"cloid":"0x00000000000000000000000000000001"}}]}}}`,
 			want: []OrderStatus{
-				{Filled: &OrderStatusFilled{TotalSz: "0.02", AvgPx: "1891.4", Oid: 2, ClientID: &cloid}},
+				{
+					Filled: &OrderStatusFilled{
+						TotalSz:  "0.02",
+						AvgPx:    "1891.4",
+						Oid:      2,
+						ClientID: &cloid,
+					},
+				},
 			},
 		},
 	}
