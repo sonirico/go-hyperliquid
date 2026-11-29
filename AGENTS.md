@@ -78,7 +78,7 @@ Removed server-side and deleted from this repo, do not re-add: `perpDexClassTran
 - `sendToEvmWithData` posts `data` as a `0x` hex string and signs the raw bytes.
 - Python `json.dumps` adds spaces, Go does not. For string fields that embed JSON (`convertToMultiSigUser.signers`) the server accepts both, but vectors must be generated with compact separators.
 - `outcomeMetaUpdates` and `notification` could not be captured live; their fixtures end in `_docs.json` and come from the docs.
-- The `user` websocket channel was only seen with `fills`. `funding`, `liquidation` and `nonUserCancel` come from the docs. Third-party SDKs also list `twapHistory` and `twapSliceFills` events; they are not modelled because no live message was captured.
+- The `user` websocket channel was seen with `fills`, `twapHistory` and `twapSliceFills`. `funding`, `liquidation` and `nonUserCancel` come from the docs. To capture the twap events, subscribe to an account whose `twapHistory` shows a running TWAP.
 - Third-party SDKs are not a source of truth: the TypeScript SDK lists `deployerFeeScale` on `perpDexs`, which mainnet does not send, and misses `assetToFundingClamp`, which it does.
 
 ## Conventions

@@ -200,10 +200,12 @@ type (
 	}
 
 	UserEvents struct {
-		Fills         []WsOrderFill     `json:"fills,omitempty"`
-		Funding       *WsUserFunding    `json:"funding,omitempty"`
-		Liquidation   *WsLiquidation    `json:"liquidation,omitempty"`
-		NonUserCancel []WsNonUserCancel `json:"nonUserCancel,omitempty"`
+		Fills          []WsOrderFill     `json:"fills,omitempty"`
+		Funding        *WsUserFunding    `json:"funding,omitempty"`
+		Liquidation    *WsLiquidation    `json:"liquidation,omitempty"`
+		NonUserCancel  []WsNonUserCancel `json:"nonUserCancel,omitempty"`
+		TwapHistory    []WsTwapHistory   `json:"twapHistory,omitempty"`
+		TwapSliceFills []TwapSliceFill   `json:"twapSliceFills,omitempty"`
 	}
 
 	WsUserFunding struct {

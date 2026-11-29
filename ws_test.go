@@ -504,11 +504,17 @@ func TestWsMessage_TwapStates(t *testing.T) {
 }
 
 func TestWsMessage_UserEvents(t *testing.T) {
-	t.Run("covers every key of the message data", func(t *testing.T) {
-		raw := newTestWsFixtureData(t, "ws_userEvents")
+	for _, fixture := range []string{
+		"ws_userEvents",
+		"ws_userEvents_twapHistory",
+		"ws_userEvents_twapSliceFills",
+	} {
+		t.Run(fixture+" covers every key of the message data", func(t *testing.T) {
+			raw := newTestWsFixtureData(t, fixture)
 
-		assertKeysCovered(t, raw, &UserEvents{})
-	})
+			assertKeysCovered(t, raw, &UserEvents{})
+		})
+	}
 }
 
 func TestWsMessage_UserFundings(t *testing.T) {
