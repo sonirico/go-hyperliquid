@@ -1,0 +1,27 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "activateOutcomeDeployer",
+    "deactivate": null
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0x86c59bdec10dc43d4c2caa2b9a7f1a7e927d4a689ec94e680f71e8c12ce83786",
+    "s": "0x655506d6818aa56076e83e8773ea00a389b674bdc915bf491da9bf0356ac4ddb",
+    "v": 28
+  }
+}

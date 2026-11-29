@@ -1,0 +1,28 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "finalizeEvmContract",
+    "token": 1,
+    "input": "firstStorageSlot"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0xb3addc11aaa925c95b659bab31fd0b2d3107503ceda35fc4476e4522e284461a",
+    "s": "0xf0ed2996d873283e0884ce0e2b4c04e1a96f4889132dd2ac1962b6fd987c7a8",
+    "v": 28
+  }
+}

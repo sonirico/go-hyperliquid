@@ -856,3 +856,92 @@ type ValidatorL1StreamAction struct {
 	Type         string `json:"type"         msgpack:"type"`
 	RiskFreeRate string `json:"riskFreeRate" msgpack:"riskFreeRate"`
 }
+
+// ActivateOutcomeDeployerVenue represents the activate variant of an activate outcome deployer action
+type ActivateOutcomeDeployerVenue struct {
+	VenueName string `json:"venueName" msgpack:"venueName"`
+}
+
+// ActivateOutcomeDeployerAction represents activate outcome deployer action,
+// exactly one variant is set and deactivate is sent with a null value
+//
+//easyjson:skip
+type ActivateOutcomeDeployerAction struct {
+	Type       string
+	Activate   *ActivateOutcomeDeployerVenue
+	Deactivate *struct{}
+}
+
+func (a ActivateOutcomeDeployerAction) variant() (string, any, error) {
+	switch {
+	case a.Activate != nil && a.Deactivate == nil:
+		return "activate", a.Activate, nil
+	case a.Deactivate != nil && a.Activate == nil:
+		return "deactivate", nil, nil
+	}
+	return "", nil, errors.New("ActivateOutcomeDeployerAction needs exactly one variant")
+}
+
+func (a ActivateOutcomeDeployerAction) EncodeMsgpack(enc *msgpack.Encoder) error {
+	variant, value, err := a.variant()
+	if err != nil {
+		return err
+	}
+	return encodeVariantMsgpack(enc, a.Type, variant, value)
+}
+
+func (a ActivateOutcomeDeployerAction) MarshalJSON() ([]byte, error) {
+	variant, value, err := a.variant()
+	if err != nil {
+		return nil, err
+	}
+	return marshalVariantJSON(a.Type, variant, value)
+}
+
+// FinalizeEvmContractCreateInput is the create variant of the finalize EVM contract input
+type FinalizeEvmContractCreateInput struct {
+	Create FinalizeEvmContractCreate `json:"create" msgpack:"create"`
+}
+
+// FinalizeEvmContractCreate holds the nonce of the EVM transaction that deployed the contract
+type FinalizeEvmContractCreate struct {
+	Nonce int64 `json:"nonce" msgpack:"nonce"`
+}
+
+// FinalizeEvmContractAction represents finalize EVM contract action, input is
+// a FinalizeEvmContractCreateInput, "firstStorageSlot" or "customStorageSlot"
+type FinalizeEvmContractAction struct {
+	Type  string `json:"type"  msgpack:"type"`
+	Token int    `json:"token" msgpack:"token"`
+	Input any    `json:"input" msgpack:"input"`
+}
+
+// RegisterReferrerAction represents register referrer action
+type RegisterReferrerAction struct {
+	Type string `json:"type" msgpack:"type"`
+	Code string `json:"code" msgpack:"code"`
+}
+
+// SetDisplayNameAction represents set display name action
+type SetDisplayNameAction struct {
+	Type        string `json:"type"        msgpack:"type"`
+	DisplayName string `json:"displayName" msgpack:"displayName"`
+}
+
+// SpotUserToggleSpotDustingAction represents the toggle spot dusting variant of the spot user action
+type SpotUserToggleSpotDustingAction struct {
+	Type              string            `json:"type"              msgpack:"type"`
+	ToggleSpotDusting ToggleSpotDusting `json:"toggleSpotDusting" msgpack:"toggleSpotDusting"`
+}
+
+// ToggleSpotDusting opts the user in or out of spot dusting
+type ToggleSpotDusting struct {
+	OptOut bool `json:"optOut" msgpack:"optOut"`
+}
+
+// SubAccountModifyAction represents sub-account modify action
+type SubAccountModifyAction struct {
+	Type           string `json:"type"           msgpack:"type"`
+	SubAccountUser string `json:"subAccountUser" msgpack:"subAccountUser"`
+	Name           string `json:"name"           msgpack:"name"`
+}

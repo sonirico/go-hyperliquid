@@ -1,0 +1,27 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "setDisplayName",
+    "displayName": "gopher"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0x9fa72d6629e997530ee311e48eee2285041873ef301f386a4ce8608a046cc788",
+    "s": "0x79542c0b82d2a32675d129e8c279567ee690f307a10d80515fdd1df1290f5af8",
+    "v": 27
+  }
+}

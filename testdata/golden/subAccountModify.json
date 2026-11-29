@@ -1,0 +1,28 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "subAccountModify",
+    "subAccountUser": "0x1111111111111111111111111111111111111111",
+    "name": "sub2"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0xdc1530038ceb9ddfd4d767ad76fc2bae4c1499a87394e5c2a5df5beffc643633",
+    "s": "0xd1d7f1eae9bc61adb55f6c36986a9a508a2ad77837871958e78a616bfacb8ed",
+    "v": 28
+  }
+}

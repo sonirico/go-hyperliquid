@@ -1,0 +1,29 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "spotUser",
+    "toggleSpotDusting": {
+      "optOut": true
+    }
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0x69f3afa7cad92027fe14f26a9284c607723f62fe22dc4443b9bac0c4b632e02f",
+    "s": "0x561c9a7ce33255001ad2b5045e788d27eb6263e30c69f41aa3545d887b5c0b4e",
+    "v": 28
+  }
+}

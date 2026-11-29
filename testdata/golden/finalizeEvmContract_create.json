@@ -1,0 +1,32 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "finalizeEvmContract",
+    "token": 1,
+    "input": {
+      "create": {
+        "nonce": 3
+      }
+    }
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0xa26be7c72e734bdfe59aecbf0fbdba6abb76d3d71e173249f6d4122f4595b44",
+    "s": "0x70a8bb5b847608f43fe8512c42671e9f37c76fef1ebb0772fdf24ab731db3d3c",
+    "v": 28
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "kind": "user",
+  "action": {
+    "type": "stakingLinkDisableTradingUser",
+    "tradingUser": "0x1111111111111111111111111111111111111111",
+    "nonce": 1700000000000,
+    "signatureChainId": "0x66eee",
+    "hyperliquidChain": "Testnet"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "HyperliquidTransaction:StakingLinkDisableTradingUser",
+  "types": [
+    {
+      "name": "hyperliquidChain",
+      "type": "string"
+    },
+    {
+      "name": "tradingUser",
+      "type": "address"
+    },
+    {
+      "name": "nonce",
+      "type": "uint64"
+    }
+  ],
+  "signature": {
+    "r": "0x43780d3f76e2668cc9a5824f724efccfd103d20cc24d13f02dd6d94e8cdc779f",
+    "s": "0x4dec14a1f0b7d2dcbc58a5014be1f40e2d56ca78269c2fa7a5a65df43e365405",
+    "v": 28
+  }
+}

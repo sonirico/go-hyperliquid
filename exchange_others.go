@@ -3183,3 +3183,368 @@ func (e *Exchange) ValidatorL1Stream(
 
 	return actionResponse(resp)
 }
+
+// ActivateOutcomeDeployer activates the signer as an outcome deployer under a
+// venue name of 2 to 4 lowercase letters
+func (e *Exchange) ActivateOutcomeDeployer(
+	ctx context.Context,
+	venueName string,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := ActivateOutcomeDeployerAction{
+		Type:     "activateOutcomeDeployer",
+		Activate: &ActivateOutcomeDeployerVenue{VenueName: venueName},
+	}
+
+	sig, err := e.signL1Action(
+		ctx,
+		action,
+		e.vault,
+		nonce,
+		e.expiresAfter,
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// DeactivateOutcomeDeployer deactivates the signer as an outcome deployer. It is
+// permanent: the account cannot activate again
+func (e *Exchange) DeactivateOutcomeDeployer(ctx context.Context) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := ActivateOutcomeDeployerAction{
+		Type:       "activateOutcomeDeployer",
+		Deactivate: &struct{}{},
+	}
+
+	sig, err := e.signL1Action(
+		ctx,
+		action,
+		e.vault,
+		nonce,
+		e.expiresAfter,
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// FinalizeEvmContractCreate links a spot token to the EVM contract that the
+// signer deployed in the transaction with the given EVM nonce
+func (e *Exchange) FinalizeEvmContractCreate(
+	ctx context.Context,
+	token int,
+	nonce int64,
+) (json.RawMessage, error) {
+	return e.finalizeEvmContract(
+		ctx,
+		token,
+		FinalizeEvmContractCreateInput{Create: FinalizeEvmContractCreate{Nonce: nonce}},
+	)
+}
+
+// FinalizeEvmContractFirstStorageSlot links a spot token to an EVM contract
+// that stores the deployer address in its first storage slot
+func (e *Exchange) FinalizeEvmContractFirstStorageSlot(
+	ctx context.Context,
+	token int,
+) (json.RawMessage, error) {
+	return e.finalizeEvmContract(ctx, token, "firstStorageSlot")
+}
+
+// FinalizeEvmContractCustomStorageSlot links a spot token to an EVM contract
+// that stores the deployer address in the custom storage slot
+func (e *Exchange) FinalizeEvmContractCustomStorageSlot(
+	ctx context.Context,
+	token int,
+) (json.RawMessage, error) {
+	return e.finalizeEvmContract(ctx, token, "customStorageSlot")
+}
+
+// finalizeEvmContract signs and posts a finalizeEvmContract action
+func (e *Exchange) finalizeEvmContract(
+	ctx context.Context,
+	token int,
+	input any,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := FinalizeEvmContractAction{Type: "finalizeEvmContract", Token: token, Input: input}
+
+	sig, err := e.signL1Action(
+		ctx,
+		action,
+		e.vault,
+		nonce,
+		e.expiresAfter,
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// RegisterReferrer registers a referral code for the signer
+func (e *Exchange) RegisterReferrer(ctx context.Context, code string) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := RegisterReferrerAction{Type: "registerReferrer", Code: code}
+
+	sig, err := e.signL1Action(
+		ctx,
+		action,
+		e.vault,
+		nonce,
+		e.expiresAfter,
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// SetDisplayName sets the display name of the signer on the leaderboard
+func (e *Exchange) SetDisplayName(
+	ctx context.Context,
+	displayName string,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := SetDisplayNameAction{Type: "setDisplayName", DisplayName: displayName}
+
+	sig, err := e.signL1Action(
+		ctx,
+		action,
+		e.vault,
+		nonce,
+		e.expiresAfter,
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// SpotUserToggleSpotDusting opts the signer out of spot dusting, or back in
+func (e *Exchange) SpotUserToggleSpotDusting(
+	ctx context.Context,
+	optOut bool,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := SpotUserToggleSpotDustingAction{
+		Type:              "spotUser",
+		ToggleSpotDusting: ToggleSpotDusting{OptOut: optOut},
+	}
+
+	sig, err := e.signL1Action(
+		ctx,
+		action,
+		e.vault,
+		nonce,
+		e.expiresAfter,
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// SubAccountModify renames a sub-account
+func (e *Exchange) SubAccountModify(
+	ctx context.Context,
+	subAccountUser, name string,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := SubAccountModifyAction{
+		Type:           "subAccountModify",
+		SubAccountUser: strings.ToLower(subAccountUser),
+		Name:           name,
+	}
+
+	sig, err := e.signL1Action(
+		ctx,
+		action,
+		e.vault,
+		nonce,
+		e.expiresAfter,
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// LinkStakingUser links a staking account and a trading account for fee discounts; the trading account starts the link and the staking account finalizes it
+func (e *Exchange) LinkStakingUser(
+	ctx context.Context,
+	user string,
+	isFinalize bool,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := map[string]any{
+		"type":       "linkStakingUser",
+		"user":       strings.ToLower(user),
+		"isFinalize": isFinalize,
+		"nonce":      big.NewInt(nonce),
+	}
+
+	payloadTypes := []apitypes.Type{
+		{Name: "hyperliquidChain", Type: "string"},
+		{Name: "user", Type: "address"},
+		{Name: "isFinalize", Type: "bool"},
+		{Name: "nonce", Type: "uint64"},
+	}
+
+	sig, err := e.signUserSignedAction(
+		ctx,
+		action,
+		payloadTypes,
+		"HyperliquidTransaction:LinkStakingUser",
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// StakingLinkDisableTradingUser removes the link between the signing staking account and a trading account
+func (e *Exchange) StakingLinkDisableTradingUser(
+	ctx context.Context,
+	tradingUser string,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := map[string]any{
+		"type":        "stakingLinkDisableTradingUser",
+		"tradingUser": strings.ToLower(tradingUser),
+		"nonce":       big.NewInt(nonce),
+	}
+
+	payloadTypes := []apitypes.Type{
+		{Name: "hyperliquidChain", Type: "string"},
+		{Name: "tradingUser", Type: "address"},
+		{Name: "nonce", Type: "uint64"},
+	}
+
+	sig, err := e.signUserSignedAction(
+		ctx,
+		action,
+		payloadTypes,
+		"HyperliquidTransaction:StakingLinkDisableTradingUser",
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
+
+// UserPortfolioMargin enables or disables portfolio margin for a user
+func (e *Exchange) UserPortfolioMargin(
+	ctx context.Context,
+	user string,
+	enabled bool,
+) (json.RawMessage, error) {
+	nonce := e.nextNonce()
+
+	action := map[string]any{
+		"type":    "userPortfolioMargin",
+		"user":    strings.ToLower(user),
+		"enabled": enabled,
+		"nonce":   big.NewInt(nonce),
+	}
+
+	payloadTypes := []apitypes.Type{
+		{Name: "hyperliquidChain", Type: "string"},
+		{Name: "user", Type: "address"},
+		{Name: "enabled", Type: "bool"},
+		{Name: "nonce", Type: "uint64"},
+	}
+
+	sig, err := e.signUserSignedAction(
+		ctx,
+		action,
+		payloadTypes,
+		"HyperliquidTransaction:UserPortfolioMargin",
+		e.client.baseURL == MainnetAPIURL,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	if err != nil {
+		return nil, err
+	}
+
+	return actionResponse(resp)
+}
