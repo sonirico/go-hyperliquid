@@ -11,6 +11,7 @@ make fmt             # gofmt + goimports + golines
 make lint            # golangci-lint v2, must report 0 issues
 make test            # unit tests, examples excluded
 make verify-live     # signs every action and sends it to testnet (network, no secrets)
+make sweep-live      # decodes mainnet payloads of many accounts and lists dropped keys (network, slow)
 ```
 
 CI runs exactly these targets and fails on any diff after `make fmt` or `make generate`. `go test ./...` fails in `./examples`: that package needs a real private key. Use `make test`.
@@ -52,6 +53,11 @@ What the testnet check does not prove: that the action succeeds for a funded acc
 - Every Info and websocket response struct has a captured payload in `testdata/live/` and a test that calls `assertKeysCovered`, which fails listing each JSON key the struct drops. Capture with `scripts/capture.py info '<body>' <out>` or `scripts/capture.py ws '<subscription>' <out> [seconds]`. Trim fixtures but keep every key path.
 - A field with `omitempty` that the API sends as null or empty is lost on a round trip and fails that test. Drop the `omitempty`.
 - An empty list from the API proves nothing about the struct. Find a public address that has data (users in `recentTrades`, child vaults of HLP `0xdfc24b077bc1425ad1dea75bcb6f8158e10df303`).
+- One payload proves nothing about the fields only some rows carry. `liquidation` on fills, `reduceOnly` on open orders and the portfolio margin fields of spot balances were all missed with a fixture test that passed. Run `make sweep-live` after touching a response struct: `scripts/sweep.py` captures every Info request and user websocket channel for many accounts and `TestSweep` (build tag `sweep`) fails on each dropped key. Then add a row that carries the new key to the fixture, so the regular tests keep it.
+- A new Info request or websocket channel needs a row in `sweepTargets` and a request in `scripts/sweep.py`.
+- Exchange responses that carry data: `order` and `batchModify` (statuses), `cancel` and `cancelByCloid` (statuses), `twapOrder`, `twapCancel`, `createVault` and `createSubAccount` (`response.data` is the new address). Every other action answers `{"type":"default"}`.
+- An order status is an object (`resting`, `filled`, `error`) or the bare string `waitingForFill` / `waitingForTrigger`, which TP/SL groupings return.
+- The single `modify` action answers `{"type":"default"}` without the new oid. `ModifyOrder` sends `batchModify` for that reason, as the Python SDK does.
 
 ## Sources of truth, in order
 
@@ -72,6 +78,8 @@ Removed server-side and deleted from this repo, do not re-add: `perpDexClassTran
 - `sendToEvmWithData` posts `data` as a `0x` hex string and signs the raw bytes.
 - Python `json.dumps` adds spaces, Go does not. For string fields that embed JSON (`convertToMultiSigUser.signers`) the server accepts both, but vectors must be generated with compact separators.
 - `outcomeMetaUpdates` and `notification` could not be captured live; their fixtures end in `_docs.json` and come from the docs.
+- The `user` websocket channel was only seen with `fills`. `funding`, `liquidation` and `nonUserCancel` come from the docs. Third-party SDKs also list `twapHistory` and `twapSliceFills` events; they are not modelled because no live message was captured.
+- Third-party SDKs are not a source of truth: the TypeScript SDK lists `deployerFeeScale` on `perpDexs`, which mainnet does not send, and misses `assetToFundingClamp`, which it does.
 
 ## Conventions
 

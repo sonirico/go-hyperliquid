@@ -98,6 +98,9 @@ Signatures and types changed to match the API wire format:
 - The `webData2` websocket subscription and the `WebData2` types are removed; use `WebData3`
 - `PerpDexClassTransfer`, `SignPerpDexClassTransferAction`, `UserDexAbstraction` and `QueryUserDexAbstractionState` are removed; use `UserSetAbstraction`
 - `SignTokenDelegateAction`, `SignApproveBuilderFee`, `SignConvertToMultiSigUserAction` and `SignMultiSigAction` take the fields the API signs (see their signatures)
+- `ModifyOrder` sends a `batchModify` with one entry and returns the status of the new order; `ModifyAction` has no `Type` field
+- `OrderStatus.Waiting` holds `waitingForFill` or `waitingForTrigger` for orders that have no oid yet
+- `CreateSubAccountResponse.Data` is the address of the new sub-account, a string
 
 ## Usage
 
