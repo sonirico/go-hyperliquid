@@ -10208,6 +10208,20 @@ func easyjson6601e8cdDecodeGithubComSoniricoGoHyperliquid80(in *jlexer.Lexer, ou
 					*out.TwapId = int64(in.Int64())
 				}
 			}
+		case "liquidation":
+			if in.IsNull() {
+				in.Skip()
+				out.Liquidation = nil
+			} else {
+				if out.Liquidation == nil {
+					out.Liquidation = new(FillLiquidation)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					(*out.Liquidation).UnmarshalEasyJSON(in)
+				}
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -10310,6 +10324,11 @@ func easyjson6601e8cdEncodeGithubComSoniricoGoHyperliquid80(out *jwriter.Writer,
 		} else {
 			out.Int64(int64(*in.TwapId))
 		}
+	}
+	if in.Liquidation != nil {
+		const prefix string = ",\"liquidation\":"
+		out.RawString(prefix)
+		(*in.Liquidation).MarshalEasyJSON(out)
 	}
 	out.RawByte('}')
 }
