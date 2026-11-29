@@ -133,7 +133,7 @@ type (
 		CrossMarginSummary         *MarginSummary  `json:"crossMarginSummary,omitempty"`
 		CrossMaintenanceMarginUsed string          `json:"crossMaintenanceMarginUsed,omitempty"`
 		Withdrawable               string          `json:"withdrawable,omitempty"`
-		AssetPositions             []AssetPosition `json:"assetPositions,omitempty"`
+		AssetPositions             []AssetPosition `json:"assetPositions"`
 		Time                       int64           `json:"time,omitempty"`
 	}
 

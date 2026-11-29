@@ -463,6 +463,12 @@ func TestWsMessage_ClearinghouseState(t *testing.T) {
 
 		assertKeysCovered(t, raw, &ClearinghouseStateMessage{})
 	})
+
+	t.Run("covers every key of an account without positions", func(t *testing.T) {
+		raw := newTestWsFixtureData(t, "ws_clearinghouseState_empty")
+
+		assertKeysCovered(t, raw, &ClearinghouseStateMessage{})
+	})
 }
 
 func TestWsMessage_OpenOrders(t *testing.T) {

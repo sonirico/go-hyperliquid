@@ -81,7 +81,7 @@ type AssetCtx struct {
 	Premium      string   `json:"premium"`
 	OraclePx     string   `json:"oraclePx"`
 	MarkPx       string   `json:"markPx"`
-	MidPx        string   `json:"midPx,omitempty"`
+	MidPx        string   `json:"midPx"`
 	ImpactPxs    []string `json:"impactPxs"`
 	DayBaseVlm   string   `json:"dayBaseVlm,omitempty"`
 }

@@ -5457,7 +5457,7 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid41(out *jwriter.Writer,
 		}
 		out.String(string(in.Withdrawable))
 	}
-	if len(in.AssetPositions) != 0 {
+	{
 		const prefix string = ",\"assetPositions\":"
 		if first {
 			first = false
@@ -5465,7 +5465,9 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid41(out *jwriter.Writer,
 		} else {
 			out.RawString(prefix)
 		}
-		{
+		if in.AssetPositions == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+			out.RawString("null")
+		} else {
 			out.RawByte('[')
 			for v71, v72 := range in.AssetPositions {
 				if v71 > 0 {
@@ -5478,12 +5480,7 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid41(out *jwriter.Writer,
 	}
 	if in.Time != 0 {
 		const prefix string = ",\"time\":"
-		if first {
-			first = false
-			out.RawString(prefix[1:])
-		} else {
-			out.RawString(prefix)
-		}
+		out.RawString(prefix)
 		out.Int64(int64(in.Time))
 	}
 	out.RawByte('}')

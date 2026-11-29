@@ -12303,7 +12303,7 @@ func easyjson6601e8cdEncodeGithubComSoniricoGoHyperliquid98(out *jwriter.Writer,
 		out.RawString(prefix)
 		out.String(string(in.MarkPx))
 	}
-	if in.MidPx != "" {
+	{
 		const prefix string = ",\"midPx\":"
 		out.RawString(prefix)
 		out.String(string(in.MidPx))
