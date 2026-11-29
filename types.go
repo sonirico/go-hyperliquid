@@ -413,6 +413,8 @@ type Fill struct {
 	Tid           int64   `json:"tid"`
 	Cloid         *string `json:"cloid,omitempty"`
 	TwapId        *int64  `json:"twapId"`
+	// Liquidation is only set on fills that are part of a liquidation.
+	Liquidation *FillLiquidation `json:"liquidation,omitempty"`
 }
 
 type UserFillsParams struct {
