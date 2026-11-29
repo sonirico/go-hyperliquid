@@ -19,7 +19,7 @@ export PATH := $(GOBIN_DIR):$(PATH)
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 
-.PHONY: all test verify-live coverage deps generate lint fmt vet check examples help install-tools
+.PHONY: all test verify-live sweep-live coverage deps generate lint fmt vet check examples help install-tools
 
 all: deps generate fmt vet lint test ## Run all development tasks
 
@@ -38,6 +38,13 @@ test-short: ## Run short tests only
 
 verify-live: ## Check signatures against the testnet (network, build tag live)
 	$(GOTEST) -tags live -run TestLive -count=1 .
+
+SWEEP_DIR ?= /tmp/go-hyperliquid-sweep
+
+sweep-live: ## Decode mainnet payloads of many accounts and list dropped keys (network, slow, needs websocket-client)
+	rm -rf $(SWEEP_DIR)
+	python3 scripts/sweep.py $(SWEEP_DIR)
+	SWEEP_DIR=$(SWEEP_DIR) $(GOTEST) -tags sweep -run TestSweep -count=1 .
 
 coverage: ## Run tests with coverage
 	$(GOTEST) -race -coverprofile=coverage.out -covermode=atomic $(shell go list ./... | grep -v examples)
