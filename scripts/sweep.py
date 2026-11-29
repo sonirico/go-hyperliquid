@@ -28,7 +28,8 @@ USER_REQUESTS = [
     "clearinghouseState", "spotClearinghouseState", "openOrders", "frontendOpenOrders", "userFills",
     "historicalOrders", "userFees", "delegatorSummary", "delegations", "delegatorRewards", "delegatorHistory",
     "referral", "subAccounts", "userToMultiSigSigners", "userTwapSliceFills", "spotDeployState", "portfolio",
-    "userVaultEquities", "borrowLendUserState", "userRateLimit", "userRole", "extraAgents",
+    "userVaultEquities", "borrowLendUserState", "userRateLimit", "userRole", "extraAgents", "twapHistory",
+    "subAccounts2", "leadingVaults", "legalCheck",
 ]
 USER_CHANNELS = [
     "orderUpdates", "userEvents", "userFills", "openOrders", "clearinghouseState", "spotState", "webData3",
@@ -81,7 +82,8 @@ class Sweep:
             {"type": "l2Book", "coin": "BTC"}, {"type": "l2Book", "coin": "@107"},
             {"type": "candleSnapshot", "req": {"coin": "BTC", "interval": "1h", "startTime": now - DAY_MS, "endTime": now}},
             {"type": "allBorrowLendReserveStates"}, {"type": "predictedFundings"},
-            {"type": "spotPairDeployAuctionStatus"},
+            {"type": "spotPairDeployAuctionStatus"}, {"type": "validatorSummaries"}, {"type": "exchangeStatus"},
+            {"type": "maxMarketOrderNtls"}, {"type": "usdcRouting"}, {"type": "gossipRootIps"},
         ):
             self.info(body)
         for dex in dexs[:4]:
@@ -101,8 +103,7 @@ class Sweep:
         users = [HLP] + vault["relationship"]["data"]["childAddresses"][:3]
         users += [f["user"] for f in vault["followers"][:2]]
         for coin in coins:
-            time.sleep(REQUEST_PAUSE_SECONDS)
-            for trade in json.loads(self.post({"type": "recentTrades", "coin": coin})):
+            for trade in self.info({"type": "recentTrades", "coin": coin}):
                 for user in trade["users"]:
                     if user not in users:
                         users.append(user)
@@ -118,6 +119,8 @@ class Sweep:
         self.info({"type": "userFunding", "user": user, "startTime": now - 30 * DAY_MS})
         self.info({"type": "userNonFundingLedgerUpdates", "user": user, "startTime": 0})
         self.info({"type": "activeAssetData", "user": user, "coin": "BTC"})
+        self.info({"type": "userTwapSliceFillsByTime", "user": user, "startTime": now - 30 * DAY_MS})
+        self.info({"type": "preTransferCheck", "user": user, "source": HLP})
         self.info({"type": "vaultDetails", "vaultAddress": HLP, "user": user})
         for dex in dexs[:1]:
             self.info({"type": "clearinghouseState", "user": user, "dex": dex})

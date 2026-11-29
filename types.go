@@ -1003,3 +1003,57 @@ const (
 	OperationTypeBorrow   OperationType = "borrow"
 	OperationTypeRepay    OperationType = "repay"
 )
+
+//easyjson:skip
+type SubAccount2 struct {
+	Name                    string                      `json:"name"`
+	SubAccountUser          string                      `json:"subAccountUser"`
+	Master                  string                      `json:"master"`
+	DexToClearinghouseState []Tuple2[string, UserState] `json:"dexToClearinghouseState"`
+	SpotState               SpotUserState               `json:"spotState"`
+	Abstraction             string                      `json:"abstraction,omitempty"`
+}
+
+type ValidatorSummaryStats struct {
+	UptimeFraction string `json:"uptimeFraction"`
+	PredictedApr   string `json:"predictedApr"`
+	NSamples       int    `json:"nSamples"`
+}
+
+//easyjson:skip
+type ValidatorSummary struct {
+	Validator       string                                  `json:"validator"`
+	Signer          string                                  `json:"signer"`
+	Name            string                                  `json:"name"`
+	Description     string                                  `json:"description"`
+	NRecentBlocks   int                                     `json:"nRecentBlocks"`
+	Stake           int64                                   `json:"stake"`
+	IsJailed        bool                                    `json:"isJailed"`
+	UnjailableAfter *int64                                  `json:"unjailableAfter"`
+	IsActive        bool                                    `json:"isActive"`
+	Commission      string                                  `json:"commission"`
+	Stats           []Tuple2[string, ValidatorSummaryStats] `json:"stats"`
+}
+
+type LegalCheck struct {
+	AcceptedTerms bool   `json:"acceptedTerms"`
+	UserAllowed   bool   `json:"userAllowed"`
+	Restrictions  string `json:"restrictions"`
+}
+
+type PreTransferCheck struct {
+	IsSanctioned  bool   `json:"isSanctioned"`
+	UserExists    bool   `json:"userExists"`
+	Fee           string `json:"fee"`
+	UserHasSentTx bool   `json:"userHasSentTx"`
+}
+
+type ExchangeStatus struct {
+	Time            int64   `json:"time"`
+	SpecialStatuses *string `json:"specialStatuses"`
+}
+
+type UsdcRouting struct {
+	DepositRoute    string `json:"depositRoute"`
+	WithdrawalRoute string `json:"withdrawalRoute"`
+}

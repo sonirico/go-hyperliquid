@@ -358,3 +358,168 @@ func TestInfo_SpotPairDeployAuctionStatus(t *testing.T) {
 	}, *req)
 	require.Equal(t, "500.0", status.StartGas)
 }
+
+func TestInfoRequests(t *testing.T) {
+	const (
+		user   = "0x0000000000000000000000000000000000000001"
+		source = "0x0000000000000000000000000000000000000002"
+	)
+	endTime := int64(20)
+
+	tests := []struct {
+		name     string
+		response string
+		call     func(info *Info) (any, error)
+		request  map[string]any
+		want     any
+	}{
+		{
+			name:     "recentTrades",
+			response: `[{"coin":"BTC","side":"B","px":"1","sz":"2","time":3,"hash":"0x0","tid":4,"users":["0xa","0xb"]}]`,
+			call:     func(info *Info) (any, error) { return info.RecentTrades(context.TODO(), "BTC") },
+			request:  map[string]any{"type": "recentTrades", "coin": "BTC"},
+			want: []Trade{
+				{
+					Coin:  "BTC",
+					Side:  "B",
+					Px:    "1",
+					Sz:    "2",
+					Time:  3,
+					Hash:  "0x0",
+					Tid:   4,
+					Users: []string{"0xa", "0xb"},
+				},
+			},
+		},
+		{
+			name:     "twapHistory",
+			response: `[{"time":1,"state":{"coin":"ETH"},"status":{"status":"activated"},"twapId":7}]`,
+			call:     func(info *Info) (any, error) { return info.TwapHistory(context.TODO(), user) },
+			request:  map[string]any{"type": "twapHistory", "user": user},
+			want: []WsTwapHistory{
+				{
+					Time:   1,
+					State:  TwapState{Coin: "ETH"},
+					Status: WsTwapStatus{Status: "activated"},
+					TwapId: 7,
+				},
+			},
+		},
+		{
+			name:     "userTwapSliceFillsByTime",
+			response: `[{"fill":{"coin":"ETH"},"twapId":7}]`,
+			call: func(info *Info) (any, error) {
+				return info.UserTwapSliceFillsByTime(context.TODO(), user, 10, &endTime)
+			},
+			request: map[string]any{
+				"type": "userTwapSliceFillsByTime", "user": user, "startTime": float64(10), "endTime": float64(20),
+			},
+			want: []TwapSliceFill{{Fill: Fill{Coin: "ETH"}, TwapId: 7}},
+		},
+		{
+			name:     "subAccounts2",
+			response: `[{"name":"a","subAccountUser":"0xa","master":"0xb","dexToClearinghouseState":[["",{"withdrawable":"1"}]],"spotState":{"balances":[]},"abstraction":"unifiedAccount"}]`,
+			call:     func(info *Info) (any, error) { return info.QuerySubAccounts2(context.TODO(), user) },
+			request:  map[string]any{"type": "subAccounts2", "user": user},
+			want: []SubAccount2{{
+				Name: "a", SubAccountUser: "0xa", Master: "0xb",
+				DexToClearinghouseState: []Tuple2[string, UserState]{
+					{First: "", Second: UserState{Withdrawable: "1"}},
+				},
+				SpotState:   SpotUserState{Balances: []SpotBalance{}},
+				Abstraction: "unifiedAccount",
+			}},
+		},
+		{
+			name:     "subAccounts2 without sub-accounts",
+			response: `null`,
+			call:     func(info *Info) (any, error) { return info.QuerySubAccounts2(context.TODO(), user) },
+			request:  map[string]any{"type": "subAccounts2", "user": user},
+			want:     []SubAccount2(nil),
+		},
+		{
+			name:     "validatorSummaries",
+			response: `[{"validator":"0xa","stake":5,"unjailableAfter":null,"stats":[["day",{"uptimeFraction":"1.0","predictedApr":"0.02","nSamples":3}]]}]`,
+			call:     func(info *Info) (any, error) { return info.ValidatorSummaries(context.TODO()) },
+			request:  map[string]any{"type": "validatorSummaries"},
+			want: []ValidatorSummary{{
+				Validator: "0xa", Stake: 5,
+				Stats: []Tuple2[string, ValidatorSummaryStats]{{
+					First: "day",
+					Second: ValidatorSummaryStats{
+						UptimeFraction: "1.0",
+						PredictedApr:   "0.02",
+						NSamples:       3,
+					},
+				}},
+			}},
+		},
+		{
+			name:     "leadingVaults",
+			response: `[{"address":"0xa","name":"v"}]`,
+			call:     func(info *Info) (any, error) { return info.LeadingVaults(context.TODO(), user) },
+			request:  map[string]any{"type": "leadingVaults", "user": user},
+			want:     []LeadingVault{{Address: "0xa", Name: "v"}},
+		},
+		{
+			name:     "legalCheck",
+			response: `{"acceptedTerms":true,"userAllowed":true,"restrictions":"o"}`,
+			call:     func(info *Info) (any, error) { return info.LegalCheck(context.TODO(), user) },
+			request:  map[string]any{"type": "legalCheck", "user": user},
+			want:     &LegalCheck{AcceptedTerms: true, UserAllowed: true, Restrictions: "o"},
+		},
+		{
+			name:     "preTransferCheck",
+			response: `{"isSanctioned":false,"userExists":true,"fee":"0.0","userHasSentTx":true}`,
+			call:     func(info *Info) (any, error) { return info.PreTransferCheck(context.TODO(), user, source) },
+			request:  map[string]any{"type": "preTransferCheck", "user": user, "source": source},
+			want:     &PreTransferCheck{UserExists: true, Fee: "0.0", UserHasSentTx: true},
+		},
+		{
+			name:     "exchangeStatus",
+			response: `{"specialStatuses":null,"time":5}`,
+			call:     func(info *Info) (any, error) { return info.ExchangeStatus(context.TODO()) },
+			request:  map[string]any{"type": "exchangeStatus"},
+			want:     &ExchangeStatus{Time: 5},
+		},
+		{
+			name:     "maxMarketOrderNtls",
+			response: `[[25,"30000000.0"]]`,
+			call:     func(info *Info) (any, error) { return info.MaxMarketOrderNtls(context.TODO()) },
+			request:  map[string]any{"type": "maxMarketOrderNtls"},
+			want:     []Tuple2[int, string]{{First: 25, Second: "30000000.0"}},
+		},
+		{
+			name:     "usdcRouting",
+			response: `{"depositRoute":"cctp","withdrawalRoute":"cctp"}`,
+			call:     func(info *Info) (any, error) { return info.UsdcRouting(context.TODO()) },
+			request:  map[string]any{"type": "usdcRouting"},
+			want:     &UsdcRouting{DepositRoute: "cctp", WithdrawalRoute: "cctp"},
+		},
+		{
+			name:     "isVip",
+			response: `true`,
+			call:     func(info *Info) (any, error) { return info.IsVip(context.TODO(), user) },
+			request:  map[string]any{"type": "isVip", "user": user},
+			want:     true,
+		},
+		{
+			name:     "gossipRootIps",
+			response: `["1.2.3.4"]`,
+			call:     func(info *Info) (any, error) { return info.GossipRootIps(context.TODO()) },
+			request:  map[string]any{"type": "gossipRootIps"},
+			want:     []string{"1.2.3.4"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			info, req := newInfoTestServer(t, tc.response)
+
+			got, err := tc.call(info)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.request, *req)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}

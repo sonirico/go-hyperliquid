@@ -1427,3 +1427,232 @@ func (i *Info) ExtraAgents(ctx context.Context, user string) ([]ExtraAgents, err
 	}
 	return result, nil
 }
+
+// RecentTrades retrieves the latest trades of a coin.
+func (i *Info) RecentTrades(ctx context.Context, coin string) ([]Trade, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "recentTrades",
+		"coin": i.NameToCoin(coin),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch recent trades: %w", err)
+	}
+
+	var result []Trade
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal recent trades: %w", err)
+	}
+	return result, nil
+}
+
+// TwapHistory retrieves the TWAP orders of a user and their status changes.
+func (i *Info) TwapHistory(ctx context.Context, user string) ([]WsTwapHistory, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "twapHistory",
+		"user": user,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch twap history: %w", err)
+	}
+
+	var result []WsTwapHistory
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal twap history: %w", err)
+	}
+	return result, nil
+}
+
+// QuerySubAccounts2 retrieves the sub-accounts of a user with one clearinghouse state per perp dex.
+func (i *Info) QuerySubAccounts2(ctx context.Context, user string) ([]SubAccount2, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "subAccounts2",
+		"user": user,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch sub accounts: %w", err)
+	}
+
+	var result []SubAccount2
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal sub accounts: %w", err)
+	}
+	return result, nil
+}
+
+// ValidatorSummaries retrieves every validator with its stake and uptime.
+func (i *Info) ValidatorSummaries(ctx context.Context) ([]ValidatorSummary, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "validatorSummaries",
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch validator summaries: %w", err)
+	}
+
+	var result []ValidatorSummary
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal validator summaries: %w", err)
+	}
+	return result, nil
+}
+
+// LeadingVaults retrieves the vaults a user leads.
+func (i *Info) LeadingVaults(ctx context.Context, user string) ([]LeadingVault, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "leadingVaults",
+		"user": user,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch leading vaults: %w", err)
+	}
+
+	var result []LeadingVault
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal leading vaults: %w", err)
+	}
+	return result, nil
+}
+
+// LegalCheck retrieves whether a user accepted the terms and may trade.
+func (i *Info) LegalCheck(ctx context.Context, user string) (*LegalCheck, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "legalCheck",
+		"user": user,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch legal check: %w", err)
+	}
+
+	var result LegalCheck
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal legal check: %w", err)
+	}
+	return &result, nil
+}
+
+// PreTransferCheck retrieves the fee and the state of user before source transfers to it.
+func (i *Info) PreTransferCheck(
+	ctx context.Context,
+	user, source string,
+) (*PreTransferCheck, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type":   "preTransferCheck",
+		"user":   user,
+		"source": source,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch pre transfer check: %w", err)
+	}
+
+	var result PreTransferCheck
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal pre transfer check: %w", err)
+	}
+	return &result, nil
+}
+
+// ExchangeStatus retrieves the server time and any special status of the exchange.
+func (i *Info) ExchangeStatus(ctx context.Context) (*ExchangeStatus, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "exchangeStatus",
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch exchange status: %w", err)
+	}
+
+	var result ExchangeStatus
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal exchange status: %w", err)
+	}
+	return &result, nil
+}
+
+// MaxMarketOrderNtls retrieves the largest market order notional per maximum leverage.
+func (i *Info) MaxMarketOrderNtls(ctx context.Context) ([]Tuple2[int, string], error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "maxMarketOrderNtls",
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch max market order notionals: %w", err)
+	}
+
+	var result []Tuple2[int, string]
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal max market order notionals: %w", err)
+	}
+	return result, nil
+}
+
+// UsdcRouting retrieves the routes USDC deposits and withdrawals take.
+func (i *Info) UsdcRouting(ctx context.Context) (*UsdcRouting, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "usdcRouting",
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch usdc routing: %w", err)
+	}
+
+	var result UsdcRouting
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal usdc routing: %w", err)
+	}
+	return &result, nil
+}
+
+// IsVip reports whether a user is a VIP.
+func (i *Info) IsVip(ctx context.Context, user string) (bool, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "isVip",
+		"user": user,
+	})
+	if err != nil {
+		return false, fmt.Errorf("failed to fetch vip status: %w", err)
+	}
+
+	var result bool
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return false, fmt.Errorf("failed to unmarshal vip status: %w", err)
+	}
+	return result, nil
+}
+
+// GossipRootIps retrieves the root IPs of the gossip network.
+func (i *Info) GossipRootIps(ctx context.Context) ([]string, error) {
+	resp, err := i.client.post(ctx, "/info", map[string]any{
+		"type": "gossipRootIps",
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch gossip root ips: %w", err)
+	}
+
+	var result []string
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal gossip root ips: %w", err)
+	}
+	return result, nil
+}
+
+// UserTwapSliceFillsByTime retrieves the TWAP slice fills of a user in a time range.
+func (i *Info) UserTwapSliceFillsByTime(
+	ctx context.Context,
+	user string,
+	startTime int64,
+	endTime *int64,
+) ([]TwapSliceFill, error) {
+	resp, err := i.postTimeRangeRequest(
+		ctx,
+		"userTwapSliceFillsByTime",
+		user,
+		startTime,
+		endTime,
+		nil,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	var result []TwapSliceFill
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal user twap slice fills by time: %w", err)
+	}
+	return result, nil
+}
