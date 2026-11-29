@@ -124,6 +124,8 @@ func (e *Exchange) SlippagePrice(
 	slippage float64,
 	px *float64,
 ) (float64, error) {
+	name = e.info.NameToCoin(name)
+
 	var price float64
 
 	if px != nil {

@@ -18,6 +18,7 @@ type Info struct {
 	debug          bool
 	client         *client
 	coinToAsset    map[string]int
+	nameToCoin     map[string]string
 	assetToDecimal map[int]int
 	perpDexName    string
 	clientOpts     []ClientOpt
@@ -34,6 +35,7 @@ func NewInfo(
 ) *Info {
 	info := &Info{
 		coinToAsset:    make(map[string]int),
+		nameToCoin:     make(map[string]string),
 		assetToDecimal: make(map[int]int),
 	}
 
@@ -118,6 +120,12 @@ func NewInfo(
 		if len(spotInfo.Tokens) > 0 {
 			if tokenInfo, ok := tokensByIndex[spotInfo.Tokens[0]]; ok {
 				info.assetToDecimal[asset] = tokenInfo.SzDecimals
+			}
+		}
+		if len(spotInfo.Tokens) > 1 {
+			name := tokensByIndex[spotInfo.Tokens[0]].Name + "/" + tokensByIndex[spotInfo.Tokens[1]].Name
+			if _, ok := info.nameToCoin[name]; !ok {
+				info.nameToCoin[name] = spotInfo.Name
 			}
 		}
 	}
@@ -284,8 +292,20 @@ func (i *Info) AllPerpMetas(ctx context.Context) ([]*Meta, error) {
 	return allPerpMetas, nil
 }
 
+// NameToCoin resolves a spot pair name such as "HYPE/USDC" to the coin the
+// API uses for it ("@107"). Any other name is returned as is.
+func (i *Info) NameToCoin(name string) string {
+	if _, ok := i.coinToAsset[name]; ok {
+		return name
+	}
+	if coin, ok := i.nameToCoin[name]; ok {
+		return coin
+	}
+	return name
+}
+
 func (i *Info) CoinToAsset(coin string) (int, bool) {
-	result, ok := i.coinToAsset[coin]
+	result, ok := i.coinToAsset[i.NameToCoin(coin)]
 	return result, ok
 }
 
@@ -589,7 +609,7 @@ func (i *Info) FundingHistory(
 		"",
 		startTime,
 		endTime,
-		map[string]any{"coin": name},
+		map[string]any{"coin": i.NameToCoin(name)},
 	)
 	if err != nil {
 		return nil, err
@@ -648,7 +668,7 @@ func (i *Info) UserNonFundingLedgerUpdates(
 func (i *Info) L2Snapshot(ctx context.Context, name string) (*L2Book, error) {
 	resp, err := i.client.post(ctx, "/info", map[string]any{
 		"type": "l2Book",
-		"coin": name,
+		"coin": i.NameToCoin(name),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch L2 snapshot: %w", err)
@@ -667,7 +687,7 @@ func (i *Info) CandlesSnapshot(
 	startTime, endTime int64,
 ) ([]Candle, error) {
 	req := map[string]any{
-		"coin":      name,
+		"coin":      i.NameToCoin(name),
 		"interval":  interval,
 		"startTime": startTime,
 		"endTime":   endTime,
