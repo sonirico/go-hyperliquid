@@ -3,201 +3,292 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/sonirico/go-hyperliquid.svg)](https://pkg.go.dev/github.com/sonirico/go-hyperliquid)
 [![Go Report Card](https://goreportcard.com/badge/github.com/sonirico/go-hyperliquid)](https://goreportcard.com/report/github.com/sonirico/go-hyperliquid)
 [![CI](https://github.com/sonirico/go-hyperliquid/actions/workflows/ci.yml/badge.svg)](https://github.com/sonirico/go-hyperliquid/actions/workflows/ci.yml)
-[![Coverage Status](https://coveralls.io/repos/github/sonirico/go-hyperliquid/badge.svg?branch=main)](https://coveralls.io/github/sonirico/go-hyperliquid?branch=main)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/sonirico/go-hyperliquid)](https://go.dev/)
 
-Unofficial Go client for the Hyperliquid exchange API. This implementation follows the same philosophy and patterns as the official Python SDK.
+Unofficial Go client for the [Hyperliquid](https://hyperliquid.xyz) API. It has three parts:
 
-## Installation
+- `Info`: read-only requests. No key needed.
+- `Exchange`: signed actions (orders, transfers, staking, deployments).
+- `WebsocketClient`: subscriptions and requests over the websocket.
+
+It covers every method of the [official Python SDK](https://github.com/hyperliquid-dex/hyperliquid-python-sdk) that the API still accepts, plus requests and actions the Python SDK does not have. Signatures are compared with the Python SDK and checked on testnet in CI. See [How it is verified](#how-it-is-verified).
+
+## Install
 
 ```bash
 go get github.com/sonirico/go-hyperliquid
 ```
 
-## Features
+`go.mod` sets the minimum Go version.
 
-This Go SDK provides **full feature parity** with the official Python SDK, including:
+## Quick start
 
-### Trading Features
+### Read market and account data
 
-- **Order Management**: Limit orders, market orders, trigger orders, order modifications
-- **Position Management**: Leverage updates, isolated margin, position closing
-- **Bulk Operations**: Bulk orders, bulk cancellations, bulk modifications
-- **Advanced Trading**: Market open/close with slippage protection, scheduled cancellations
-- **TWAP Orders**: Place and cancel TWAP orders
-- **Builder Support**: Order routing through builders with fee structures
-- **Order Grouping**: `na`, `normalTpsl`, `positionTpsl` and priority grouping through `OrderGrouping`
-- **Trailing Stops**: `TrailingStop`, `TopUpIsolatedOnlyMargin`
+No key is needed.
 
-### Account Management
+```go
+package main
 
-- **Referral System**: Set referral codes, track referral state
-- **Sub-Accounts**: Create and manage sub-accounts, transfer funds, `SubAccountModify`
-- **Profile**: `RegisterReferrer`, `SetDisplayName`, `UserPortfolioMargin`, `SpotUserToggleSpotDusting`
-- **Staking Link**: `LinkStakingUser`, `StakingLinkDisableTradingUser`
-- **Multi-Signature**: Convert to multi-sig, execute multi-sig actions
-- **Vault Operations**: Vault deposits, withdrawals, and transfers
+import (
+	"context"
+	"fmt"
+	"log"
 
-### Asset Management
+	hyperliquid "github.com/sonirico/go-hyperliquid"
+)
 
-- **USD Transfers**: Cross-chain USD transfers, spot transfers
-- **Class Transfers**: USD class transfers (perp ↔ spot)
-- **Bridge Operations**: Withdraw from bridge with fee management
-- **Token Delegation**: Stake tokens with validators, `CDeposit`, `CWithdraw`, `CDeposit2`, `ClaimRewards`
-- **Asset Sends**: `SendAsset`, `AgentSendAsset`, `Hip3LiquidatorTransfer`
-- **Spot Trading**: Full spot market support; a pair is named by its coin (`@107`) or as `HYPE/USDC`
+func main() {
+	ctx := context.Background()
+	info := hyperliquid.NewInfo(ctx, hyperliquid.MainnetAPIURL, true, nil, nil, nil)
 
-### Advanced Features
+	mids, err := info.AllMids(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("BTC mid:", mids["BTC"])
 
-- **Agent Approval**: Approve trading agents with permissions
-- **Builder Fee Management**: Approve and manage builder fees
-- **Big Blocks**: Enable/disable big block usage
-- **Account Abstraction**: `UserSetAbstraction`, `AgentSetAbstraction`
-- **Outcome Markets**: `UserOutcomeSplit`, `UserOutcomeMerge`, `UserOutcomeMergeQuestion`, `UserOutcomeNegate`, `AuthorizeAqav2Role`
-- **Misc Actions**: `Noop`, `GossipPriorityBid`
+	state, err := info.UserState(ctx, "0x0000000000000000000000000000000000000000")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("account value:", state.MarginSummary.AccountValue)
+}
+```
 
-### Deployment Features (Advanced)
+### Place and cancel an order
 
-- **Spot Deployment**: Token registration, genesis, freeze privileges, `SpotDeployEnableQuoteToken`
-- **Perp Deployment**: Asset registration, oracle management, `PerpDeploySetFeeRecipient`, `PerpDeployDisableDex`, `PerpDeploySetSubDeployers`, `PerpDeploySetFundingMultipliers`, `PerpDeploySetFundingInterestRates`, `PerpDeploySetFundingClamps`, `PerpDeployInsertMarginTable`, `PerpDeploySetMarginTableIds`, `PerpDeploySetOpenInterestCaps`, `PerpDeploySetMarginModes`, `PerpDeploySetDeployerFees`, `PerpDeploySetPerpAnnotation`
-- **Hyperliquidity**: Register hyperliquidity assets
-- **EVM Contracts**: `FinalizeEvmContractCreate`, `FinalizeEvmContractFirstStorageSlot`, `FinalizeEvmContractCustomStorageSlot`
-- **Outcome Deployer**: `ActivateOutcomeDeployer`, `DeactivateOutcomeDeployer`
+This runs on testnet. Change the URL to `hyperliquid.MainnetAPIURL` to trade for real.
 
-### Consensus Layer (Validators)
+```go
+package main
 
-- **Validator Operations**: Register, unregister, profile management
-- **Signer Operations**: Jail/unjail self, inner actions
-- **Consensus Actions**: Full consensus layer interaction, `ValidatorL1Stream`
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
 
-### WebSocket Features
+	"github.com/ethereum/go-ethereum/crypto"
+	hyperliquid "github.com/sonirico/go-hyperliquid"
+)
 
-- **Market Data**: Real-time L2 book, trades, candles, mid prices
-- **User Events**: Order updates, fills, funding, ledger updates, `UserEvents`, `UserFundings`, `UserNonFundingLedgerUpdates`, `UserTwapSliceFills`, `UserTwapHistory`
-- **Account Streams**: `SpotState`, `AllDexsClearinghouseState`, `ActiveAssetData`, `OutcomeMetaUpdates`
-- **Advanced Streams**: BBO, active asset context, web data v3, `L2`, `Pac`, `Sac`, `AssetCtxs`, `SpotAssetCtxs`, `UserHistoricalOrders`
-- **Post Requests**: `WebsocketClient.Post` sends `info` and `action` requests over the websocket
+func main() {
+	ctx := context.Background()
 
-### Info Queries
+	privateKey, err := crypto.HexToECDSA(os.Getenv("HL_PRIVATE_KEY"))
+	if err != nil {
+		log.Fatal(err)
+	}
 
-- **Staking and TWAP**: `DelegatorHistory`, `UserTwapSliceFills`, `UserTwapSliceFillsByTime`, `TwapHistory`, `ValidatorSummaries`
-- **Market and Exchange**: `RecentTrades`, `ExchangeStatus`, `MaxMarketOrderNtls`, `UsdcRouting`, `GossipRootIps`
-- **Users**: `QuerySubAccounts2`, `LeadingVaults`, `LegalCheck`, `PreTransferCheck`, `IsVip`
-- **Spot and Borrow/Lend**: `SpotDeployState`, `SpotPairDeployAuctionStatus`, `BorrowLendReserveState`
-- **Outcomes**: `OutcomeDeployerLimits`, `OutcomeTemplates`, `SettledOutcome`
+	exchange := hyperliquid.NewExchange(
+		ctx,
+		privateKey,
+		hyperliquid.TestnetAPIURL,
+		nil, // meta, fetched when nil
+		"",  // vault or sub-account address, empty to trade your own account
+		"",  // account address, set it when the key is an API wallet
+		nil, // spot meta, fetched when nil
+		nil, // perp dexs, fetched when nil
+	)
+
+	status, err := exchange.Order(ctx, hyperliquid.CreateOrderRequest{
+		Coin:  "BTC",
+		IsBuy: true,
+		Size:  0.001,
+		Price: 40000,
+		OrderType: hyperliquid.OrderType{
+			Limit: &hyperliquid.LimitOrderType{Tif: hyperliquid.TifGtc},
+		},
+	}, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	switch {
+	case status.Error != nil:
+		log.Fatal(*status.Error)
+	case status.Filled != nil:
+		fmt.Printf("filled: %+v\n", *status.Filled)
+	case status.Resting != nil:
+		fmt.Println("resting, oid:", status.Resting.Oid)
+		if _, err := exchange.Cancel(ctx, "BTC", status.Resting.Oid); err != nil {
+			log.Fatal(err)
+		}
+	}
+}
+```
+
+### Subscribe over the websocket
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+
+	hyperliquid "github.com/sonirico/go-hyperliquid"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	ws := hyperliquid.NewWebsocketClient(hyperliquid.MainnetAPIURL)
+	if err := ws.Connect(ctx); err != nil {
+		log.Fatal(err)
+	}
+
+	_, err := ws.Trades(
+		hyperliquid.TradesSubscriptionParams{Coin: "BTC"},
+		func(trades []hyperliquid.Trade, err error) {
+			if err != nil {
+				log.Println(err)
+				return
+			}
+			for _, trade := range trades {
+				fmt.Println(trade.Px, trade.Sz)
+			}
+		},
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	<-ctx.Done()
+	if err := ws.Close(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## What to know before you use it
+
+- **Networks.** `hyperliquid.MainnetAPIURL` and `hyperliquid.TestnetAPIURL`. The same URL goes to `NewInfo`, `NewExchange` and `NewWebsocketClient`.
+- **Constructors call the API.** `NewInfo` and `NewExchange` fetch the perp meta, the spot meta and the perp dex list when you pass nil. Pass your own copies to skip those requests.
+- **Which address goes where.** `vaultAddr` is the vault or sub-account you trade for; actions are signed for it. `accountAddr` is the address of your main account when the key is an API wallet, and `MarketClose` uses it to find the position. Leave both empty to trade the account of the key.
+- **Coin names.** A perp is `BTC`. A spot pair is the coin the API uses (`@107`) or `BASE/QUOTE` (`HYPE/USDC`). For a builder dex, create the exchange with `ExchangeOptPerpDex("<dex>")`.
+- **Numbers.** Requests take `float64`. Responses keep prices and sizes as strings, as the API sends them.
+- **Errors.** When the API rejects an action the method returns a Go error with the server message. An order can also be rejected on its own: check `OrderStatus.Error`.
+- **Order status.** `OrderStatus` has `Resting`, `Filled` or `Error`. TP/SL groupings answer `Waiting` (`waitingForFill`, `waitingForTrigger`) and no oid.
+- **Your own signer.** `ExchangeOptL1Signer`, `ExchangeOptUserSignedSigner` and `ExchangeOptAgentSigner` replace the private key, for a KMS or a hardware wallet.
+- **HTTP and websocket options.** `ClientOptHTTPClient`, `WsOptDialer`, `WsOptReadTimeout`, `WsOptErrorHandler`, and a debug mode on each client. The websocket client reconnects when a read times out.
+
+## What is covered
+
+The full list of methods is in the [package documentation](https://pkg.go.dev/github.com/sonirico/go-hyperliquid). By area:
+
+### Exchange
+
+- **Orders**: `Order`, `BulkOrders`, `ModifyOrder`, `BulkModifyOrders`, `Cancel`, `BulkCancel`, `CancelByCloid`, `MarketOpen`, `MarketClose`, `ScheduleCancel`
+- **Order grouping**: `na`, `normalTpsl`, `positionTpsl` and priority, through `OrderGrouping`
+- **TWAP and trailing stops**: `TwapOrder`, `TwapCancel`, `TrailingStop`
+- **Margin and leverage**: `UpdateLeverage`, `UpdateIsolatedMargin`, `TopUpIsolatedOnlyMargin`
+- **Builders**: order routing through a builder, `ApproveBuilderFee`
+- **Transfers**: `UsdTransfer`, `SpotTransfer`, `UsdClassTransfer`, `SendAsset`, `AgentSendAsset`, `WithdrawFromBridge`, `VaultUsdTransfer`, `Hip3LiquidatorTransfer`
+- **Sub-accounts and vaults**: `CreateSubAccount`, `SubAccountModify`, `SubAccountTransfer`, `SubAccountSpotTransfer`, `CreateVault`
+- **Account**: `ApproveAgent`, `SetReferrer`, `RegisterReferrer`, `SetDisplayName`, `UserPortfolioMargin`, `SpotUserToggleSpotDusting`, `UserSetAbstraction`, `AgentSetAbstraction`
+- **Staking**: `TokenDelegate`, `CDeposit`, `CWithdraw`, `CDeposit2`, `ClaimRewards`, `LinkStakingUser`, `StakingLinkDisableTradingUser`
+- **Multi-sig**: `ConvertToMultiSigUser`, `MultiSig`
+- **Outcome markets**: `UserOutcomeSplit`, `UserOutcomeMerge`, `UserOutcomeMergeQuestion`, `UserOutcomeNegate`, `AuthorizeAqav2Role`, `ActivateOutcomeDeployer`, `DeactivateOutcomeDeployer`
+- **Spot deployment**: the `SpotDeploy*` methods (token registration, genesis, freeze privileges, hyperliquidity, quote tokens)
+- **Perp deployment**: the `PerpDeploy*` methods (asset registration, oracle, funding, margin tables, open interest caps, fees)
+- **EVM**: `UseBigBlocks`, `FinalizeEvmContractCreate`, `FinalizeEvmContractFirstStorageSlot`, `FinalizeEvmContractCustomStorageSlot`
+- **Validators**: `CValidatorRegister`, `CValidatorChangeProfile`, `CValidatorUnregister`, `CSignerJailSelf`, `CSignerUnjailSelf`, `ValidatorL1Stream`
+- **Other**: `Noop`, `GossipPriorityBid`, `Reserve`
+
+### Info
+
+- **Market**: `Meta`, `SpotMeta`, `MetaAndAssetCtxs`, `SpotMetaAndAssetCtxs`, `AllMids`, `L2Snapshot`, `CandlesSnapshot`, `FundingHistory`, `RecentTrades`, `PerpDexs`
+- **Account**: `UserState`, `SpotUserState`, `OpenOrders`, `FrontendOpenOrders`, `UserFills`, `UserFillsByTime`, `UserFundingHistory`, `UserFees`, `QueryOrderByOid`, `QueryOrderByCloid`, `HistoricalOrders`
+- **TWAP**: `UserTwapSliceFills`, `UserTwapSliceFillsByTime`, `TwapHistory`
+- **Sub-accounts, vaults and referrals**: `QuerySubAccounts`, `QuerySubAccounts2`, `QueryVaultDetails`, `QueryUserVaultEquities`, `LeadingVaults`, `QueryReferralState`
+- **Staking**: `UserStakingSummary`, `UserStakingDelegations`, `UserStakingRewards`, `DelegatorHistory`, `ValidatorSummaries`
+- **Deployments**: `PerpDeployAuctionStatus`, `SpotDeployState`, `SpotPairDeployAuctionStatus`
 - **Perps**: `PerpAnnotation`, `PerpCategories`, `PerpConciseAnnotations`, `PerpsAtOpenInterestCap`
+- **Outcomes**: `OutcomeDeployerLimits`, `OutcomeTemplates`, `SettledOutcome`
+- **Borrow/lend**: `BorrowLendReserveState`, `BorrowLendUserState`
+- **Exchange status**: `ExchangeStatus`, `MaxMarketOrderNtls`, `UsdcRouting`, `LegalCheck`, `PreTransferCheck`, `IsVip`, `GossipRootIps`
 
-### Breaking changes
+### WebSocket
 
-Signatures and types changed to match the API wire format:
+- **Market data**: `Trades`, `L2Book`, `L2`, `Bbo`, `Candles`, `AllMids`, `ActiveAssetCtx`, `AssetCtxs`, `SpotAssetCtxs`, `AllDexsAssetCtxs`, `FastAssetCtxs`
+- **Orders and fills**: `OrderUpdates`, `OrderFills`, `OpenOrders`, `UserHistoricalOrders`, `TwapStates`, `UserTwapSliceFills`, `UserTwapHistory`
+- **Account**: `UserEvents`, `UserFundings`, `UserNonFundingLedgerUpdates`, `ClearinghouseState`, `AllDexsClearinghouseState`, `SpotState`, `ActiveAssetData`, `WebData3`, `Notification`
+- **Other**: `OutcomeMetaUpdates`, `Pac`, `Sac`
+- **Requests**: `Post` sends `info` and `action` requests over the websocket
+
+### Not covered
+
+- The HIP-4 `outcomeDeploy` action.
+- The Info requests `liquidatable`, `vaultSummaries`, `validatorL1Votes`, `userBorrowLendInterest` and `gossipPriorityAuctionStatus`.
+
+## How it is verified
+
+- **Signatures.** Each action has a vector generated with the Python SDK. A test compares the posted action and the signature with it.
+- **Testnet.** CI signs every action with a new key and sends it to testnet. The server answers with the address it recovered, which must be the key's address.
+- **Responses.** Each Info and websocket struct has a payload captured from the live API and a test that fails on every JSON key the struct drops.
+- **Sweep.** `make sweep-live` decodes the payloads of many mainnet accounts, to catch fields that only some rows carry.
+
+What this does not prove: that an action succeeds for a funded account. [AGENTS.md](AGENTS.md) has the details.
+
+## Upgrading
+
+The [releases](https://github.com/sonirico/go-hyperliquid/releases) list every change. These versions changed signatures or types.
+
+### v0.50.0
+
+- `ModifyOrder` sends a `batchModify` with one entry and returns the status of the new order; `ModifyAction` has no `Type` field
+- `CreateSubAccountResponse.Data` is the address of the new sub-account, a string
+- `OrderStatus.Waiting` holds `waitingForFill` or `waitingForTrigger` for orders that have no oid yet
+
+### v0.49.0
 
 - `BulkOrders` takes a trailing `grouping OrderGrouping`; pass `NewOrderGroupingNA()` for the previous behavior
 - `SpotDeployUserGenesis`, `SpotDeployEnableFreezePrivilege`, `SpotDeployFreezeUser`, `SpotDeployRevokeFreezePrivilege`, `SpotDeployGenesis`, `SpotDeployRegisterSpot`, `SpotDeployRegisterHyperliquidity` and `SpotDeploySetDeployerTradingFeeShare` take the same fields as the API (token index, wire strings) instead of maps and addresses
 - `CValidatorRegister` and `CValidatorChangeProfile` take typed parameters instead of a `map[string]any`
 - `CSignerInner` is removed; `CSignerJailSelf` and `CSignerUnjailSelf` use `CSignerAction`
 - `MultiSig` takes `multiSigUser`, `action any`, `signatures []SignatureResult` and `nonce`
+- `SignTokenDelegateAction`, `SignApproveBuilderFee`, `SignConvertToMultiSigUserAction` and `SignMultiSigAction` take the fields the API signs (see their signatures)
 - `Info.QueryUserToMultiSigSigners` returns `*MultiSigSigner` (fields `AuthorizedUsers`, `Threshold`) instead of a slice
 - `SubAccount` has the fields `Name`, `SubAccountUser`, `Master`, `ClearinghouseState`, `SpotState`
 - `ReferralState` has the fields of the API response
 - The websocket `OpenOrders` message carries `[]FrontendOpenOrder` instead of `[]WsBasicOrder`
 - The `webData2` websocket subscription and the `WebData2` types are removed; use `WebData3`
 - `PerpDexClassTransfer`, `SignPerpDexClassTransferAction`, `UserDexAbstraction` and `QueryUserDexAbstractionState` are removed; use `UserSetAbstraction`
-- `SignTokenDelegateAction`, `SignApproveBuilderFee`, `SignConvertToMultiSigUserAction` and `SignMultiSigAction` take the fields the API signs (see their signatures)
-- `ModifyOrder` sends a `batchModify` with one entry and returns the status of the new order; `ModifyAction` has no `Type` field
-- `OrderStatus.Waiting` holds `waitingForFill` or `waitingForTrigger` for orders that have no oid yet
-- `CreateSubAccountResponse.Data` is the address of the new sub-account, a string
 - The order, cancel and modify action structs have no `Dex` field; the `Grouping` string type is replaced by `OrderGrouping`; `UpdateIsolatedMarginAction.Ntli` is an `int64`
 
-## Usage
+## More examples
 
-```go
-package main
+The tests in [`examples/`](examples) run against the API: orders, cancels, leverage, transfers, candles and each websocket subscription. They read `HL_PRIVATE_KEY`, `HL_WALLET_ADDRESS`, `HL_VAULT_ADDRESS` and `HL_API_URL` from the environment or from a `.env` file, and use testnet when `HL_API_URL` is empty.
 
-import (
-    "context"
-    "fmt"
-    "log"
-
-    "github.com/ethereum/go-ethereum/crypto"
-    hyperliquid "github.com/sonirico/go-hyperliquid"
-)
-
-func main() {
-    // For trading, create an Exchange with your private key
-    privateKey, _ := crypto.HexToECDSA("your-private-key")
-    exchange := hyperliquid.NewExchange(
-        context.Background(),
-        privateKey,
-        hyperliquid.MainnetAPIURL,
-        nil,    // Meta will be fetched automatically
-        "vault-address",
-        "account-address",
-        nil,    // SpotMeta will be fetched automatically
-        nil,    // PerpDexs will be fetched automatically
-    )
-
-    // Place a limit order
-    order := hyperliquid.CreateOrderRequest{
-        Coin:  "BTC",
-        IsBuy: true,
-        Size:  0.1,
-        Price: 40000.0,
-        OrderType: hyperliquid.OrderType{
-            Limit: &hyperliquid.LimitOrderType{
-                Tif: hyperliquid.TifGtc,
-            },
-        },
-    }
-
-    resp, err := exchange.Order(context.Background(), order, nil)
-    if err != nil {
-        log.Fatal(err)
-    }
-    fmt.Printf("Order: %+v\n", resp)
-
-    // Subscribe to WebSocket updates
-    ws := hyperliquid.NewWebsocketClient(hyperliquid.MainnetAPIURL)
-    if err := ws.Connect(context.Background()); err != nil {
-        log.Fatal(err)
-    }
-    defer ws.Close()
-
-    // Subscribe to BTC trades
-    _, err = ws.Trades(hyperliquid.TradesSubscriptionParams{
-        Coin: "BTC",
-    }, func(trades []hyperliquid.Trade, err error) {
-        fmt.Printf("Trades: %+v %v\n", trades, err)
-    })
-    if err != nil {
-        log.Fatal(err)
-    }
-}
+```bash
+make examples
 ```
 
 ## Documentation
 
-For detailed API documentation, please refer to:
-
-- [Official Hyperliquid API docs](https://hyperliquid.xyz/docs)
 - [Go package documentation](https://pkg.go.dev/github.com/sonirico/go-hyperliquid)
-
-### Examples
-
-Check the `examples/` directory for more usage examples:
-
-- WebSocket subscriptions
-- Order management
-- Position handling
-- Market data retrieval
+- [Hyperliquid API docs](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api)
 
 ## Contributing
 
-We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) explains the two signing schemes and how to prove that an action or a response struct is right.
+
+```bash
+git clone https://github.com/sonirico/go-hyperliquid.git
+cd go-hyperliquid
+make install-tools
+make check   # format, vet, lint
+make test    # unit tests, examples excluded
+```
 
 ### Contributors
-
-Thanks to all the people who have contributed to this project! 🎉
 
 <!-- readme: contributors -start -->
 <table>
@@ -405,80 +496,6 @@ Thanks to all the people who have contributed to this project! 🎉
 </table>
 <!-- readme: contributors -end -->
 
-### Quick Start for Contributors
-
-```bash
-# Clone the repository
-git clone https://github.com/sonirico/go-hyperliquid.git
-cd go-hyperliquid
-
-# Install dependencies and tools
-make deps install-tools
-
-# Run all checks
-make ci-full
-
-# Run tests (excluding examples)
-make ci-test
-```
-
-## Roadmap
-
-### ✅ Completed Features
-
-- [x] Complete WebSocket API implementation
-- [x] REST API client
-- [x] All trading operations (orders, positions, leverage)
-- [x] Market data (L2 book, trades, candles, all mids)
-- [x] User account management
-- [x] Referral system implementation
-- [x] Sub-account management
-- [x] Vault operations
-- [x] USD and spot transfers
-- [x] Bridge operations
-- [x] Agent approval system
-- [x] Builder fee management
-- [x] Multi-signature support
-- [x] Token delegation/staking
-- [x] Spot deployment features
-- [x] Perp deployment features
-- [x] Consensus layer (validator operations)
-- [x] Full feature parity with Python SDK
-
-### 🚀 Future Enhancements
-
-- [ ] Enhanced documentation with more examples
-- [ ] Performance optimizations
-- [ ] Additional testing and edge case coverage
-- [ ] Rate limiting and retry mechanisms
-- [ ] Monitoring and observability features
-- [x] Order management
-- [x] User account operations
-- [ ] Advanced order types
-- [ ] Historical data API
-- [ ] Rate limiting improvements
-- [ ] Connection pooling
-
 ## License
 
-MIT License
-
-Copyright (c) 2025
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+MIT. See [LICENSE](LICENSE).
