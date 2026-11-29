@@ -10878,16 +10878,8 @@ func easyjson6601e8cdDecodeGithubComSoniricoGoHyperliquid85(in *jlexer.Lexer, ou
 		case "data":
 			if in.IsNull() {
 				in.Skip()
-				out.Data = nil
 			} else {
-				if out.Data == nil {
-					out.Data = new(SubAccount)
-				}
-				if in.IsNull() {
-					in.Skip()
-				} else {
-					(*out.Data).UnmarshalEasyJSON(in)
-				}
+				out.Data = string(in.String())
 			}
 		case "error":
 			if in.IsNull() {
@@ -10914,10 +10906,10 @@ func easyjson6601e8cdEncodeGithubComSoniricoGoHyperliquid85(out *jwriter.Writer,
 		out.RawString(prefix[1:])
 		out.String(string(in.Status))
 	}
-	if in.Data != nil {
+	if in.Data != "" {
 		const prefix string = ",\"data\":"
 		out.RawString(prefix)
-		(*in.Data).MarshalEasyJSON(out)
+		out.String(string(in.Data))
 	}
 	if in.Error != "" {
 		const prefix string = ",\"error\":"

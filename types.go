@@ -673,9 +673,9 @@ type CreateVaultResponse struct {
 }
 
 type CreateSubAccountResponse struct {
-	Status string      `json:"status"`
-	Data   *SubAccount `json:"data,omitempty"`
-	Error  string      `json:"error,omitempty"`
+	Status string `json:"status"`
+	Data   string `json:"data,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 type SetReferrerResponse struct {

@@ -206,6 +206,21 @@ func actionResponse(resp []byte) (json.RawMessage, error) {
 	return raw.Response, nil
 }
 
+// actionData returns the response.data string of an ok body, or the server message of an err one
+func actionData(resp []byte) (string, error) {
+	raw, err := actionResponse(resp)
+	if err != nil {
+		return "", err
+	}
+	var response struct {
+		Data string `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &response); err != nil {
+		return "", err
+	}
+	return response.Data, nil
+}
+
 func (e *Exchange) postAction(
 	ctx context.Context,
 	action any,

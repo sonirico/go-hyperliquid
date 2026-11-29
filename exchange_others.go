@@ -341,15 +341,11 @@ func (e *Exchange) CreateSubAccount(
 		return nil, err
 	}
 
-	if err := actionError(resp); err != nil {
+	data, err := actionData(resp)
+	if err != nil {
 		return nil, err
 	}
-
-	var result CreateSubAccountResponse
-	if err := json.Unmarshal(resp, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return &CreateSubAccountResponse{Status: "ok", Data: data}, nil
 }
 
 // UsdClassTransfer transfers between USD classes
@@ -532,15 +528,11 @@ func (e *Exchange) CreateVault(
 		return nil, err
 	}
 
-	if err := actionError(resp); err != nil {
+	data, err := actionData(resp)
+	if err != nil {
 		return nil, err
 	}
-
-	var result CreateVaultResponse
-	if err := json.Unmarshal(resp, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return &CreateVaultResponse{Status: "ok", Data: data}, nil
 }
 
 func (e *Exchange) VaultModify(
