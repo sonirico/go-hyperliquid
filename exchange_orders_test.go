@@ -400,3 +400,25 @@ func TestBulkOrders_Statuses(t *testing.T) {
 		})
 	}
 }
+
+func TestModifyOrder_ReturnsTheNewOrderStatus(t *testing.T) {
+	oid := int64(123)
+	ex, body := newTwapTestExchange(
+		t,
+		`{"status":"ok","response":{"type":"order","data":{"statuses":[{"resting":{"oid":124}}]}}}`,
+	)
+
+	status, err := ex.ModifyOrder(context.Background(), ModifyOrderRequest{
+		Oid: &oid,
+		Order: CreateOrderRequest{
+			Coin: "BTC", IsBuy: true, Price: 40000, Size: 0.001,
+			OrderType: OrderType{Limit: &LimitOrderType{Tif: TifGtc}},
+		},
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, OrderStatus{Resting: &OrderStatusResting{Oid: 124}}, status)
+	action := (*body)["action"].(map[string]any)
+	require.Equal(t, "batchModify", action["type"])
+	require.Len(t, action["modifies"], 1)
+}

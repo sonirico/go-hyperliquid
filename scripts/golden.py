@@ -199,13 +199,6 @@ cases = {
         [trigger_order("tp", 55000.0), trigger_order("sl", 49000.0)], grouping="positionTpsl"
     ),
     "order_priority": lambda: ex.bulk_orders([ENTRY_ORDER], grouping={"p": 1}),
-    "modify": lambda: l1(
-        {
-            "type": "modify",
-            "oid": 123,
-            "order": sg.order_request_to_order_wire(limit_modify(123)["order"], ex.info.name_to_asset("BTC")),
-        }
-    ),
     "batch_modify": lambda: ex.bulk_modify_orders_new([limit_modify(123)]),
     "cancel": lambda: ex.cancel("BTC", 123),
     "cancel_by_cloid": lambda: ex.cancel_by_cloid("BTC", Cloid.from_str(CLOID)),

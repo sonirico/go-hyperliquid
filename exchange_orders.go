@@ -274,7 +274,6 @@ func newModifyOrderAction(
 	order.Cloid = normalizedCloid
 
 	return ModifyAction{
-		Type:  "modify",
 		Oid:   wireOid,
 		Order: order,
 	}, nil
@@ -290,7 +289,6 @@ func newModifyOrdersAction(
 		if err != nil {
 			return BatchModifyAction{}, fmt.Errorf("failed to create modify request %d: %w", i, err)
 		}
-		modify.Type = ""
 		modifies[i] = modify
 	}
 
@@ -300,35 +298,19 @@ func newModifyOrdersAction(
 	}, nil
 }
 
-// ModifyOrder modifies an existing order
+// ModifyOrder modifies an existing order. It sends a batchModify with one
+// entry, as the Python SDK does: the single modify action answers without the
+// status of the new order.
 func (e *Exchange) ModifyOrder(
 	ctx context.Context,
 	req ModifyOrderRequest,
 ) (result OrderStatus, err error) {
-	resp := APIResponse[OrderResponse]{}
-	action, err := newModifyOrderAction(e, req)
+	statuses, err := e.BulkModifyOrders(ctx, []ModifyOrderRequest{req})
 	if err != nil {
-		return result, fmt.Errorf("failed to create modify action: %w", err)
+		return result, err
 	}
 
-	err = e.executeAction(ctx, action, &resp)
-	if err != nil {
-		err = fmt.Errorf("failed to modify order: %w", err)
-		return
-	}
-
-	if !resp.Ok {
-		err = fmt.Errorf("failed to modify order: %s", resp.Err)
-		return
-	}
-
-	data := resp.Data
-	if len(data.Statuses) == 0 {
-		err = fmt.Errorf("no status for modified order: %s", resp.Err)
-		return
-	}
-
-	return data.Statuses[0], nil
+	return statuses[0], nil
 }
 
 // BulkModifyOrders modifies multiple orders

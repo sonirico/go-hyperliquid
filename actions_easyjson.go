@@ -7461,12 +7461,6 @@ func easyjsonB97b45a3DecodeGithubComSoniricoGoHyperliquid71(in *jlexer.Lexer, ou
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
 		switch key {
-		case "type":
-			if in.IsNull() {
-				in.Skip()
-			} else {
-				out.Type = string(in.String())
-			}
 		case "oid":
 			if m, ok := out.Oid.(easyjson.Unmarshaler); ok {
 				m.UnmarshalEasyJSON(in)
@@ -7495,20 +7489,9 @@ func easyjsonB97b45a3EncodeGithubComSoniricoGoHyperliquid71(out *jwriter.Writer,
 	out.RawByte('{')
 	first := true
 	_ = first
-	if in.Type != "" {
-		const prefix string = ",\"type\":"
-		first = false
-		out.RawString(prefix[1:])
-		out.String(string(in.Type))
-	}
 	{
 		const prefix string = ",\"oid\":"
-		if first {
-			first = false
-			out.RawString(prefix[1:])
-		} else {
-			out.RawString(prefix)
-		}
+		out.RawString(prefix[1:])
 		if m, ok := in.Oid.(easyjson.Marshaler); ok {
 			m.MarshalEasyJSON(out)
 		} else if m, ok := in.Oid.(json.Marshaler); ok {

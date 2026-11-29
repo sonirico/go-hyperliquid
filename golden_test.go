@@ -342,10 +342,6 @@ func goldenRows(userAddress string) []goldenRow {
 			)
 			return err
 		}},
-		{name: "modify", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.ModifyOrder(ctx, modify)
-			return err
-		}},
 		{name: "batch_modify", call: func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.BulkModifyOrders(ctx, []ModifyOrderRequest{modify})
 			return err
