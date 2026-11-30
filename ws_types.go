@@ -124,6 +124,8 @@ type (
 	}
 
 	AllMids struct {
+		// Dex is absent in the messages of the default dex.
+		Dex  string            `json:"dex,omitempty"`
 		Mids map[string]string `json:"mids"`
 	}
 

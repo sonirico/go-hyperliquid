@@ -95,7 +95,7 @@ func (p remoteAllMidsSubscriptionPayload) Channel() string {
 }
 
 func (p remoteAllMidsSubscriptionPayload) Key() string {
-	return keyAllMids(fp.OptionFromPtr(p.Dex))
+	return keyAllMids(fp.OptionFromPtr(p.Dex).UnwrapOr(""))
 }
 
 type remoteNotificationSubscriptionPayload struct {
@@ -108,7 +108,7 @@ func (p remoteNotificationSubscriptionPayload) Channel() string {
 }
 
 func (p remoteNotificationSubscriptionPayload) Key() string {
-	return keyNotification(p.User)
+	return keyNotification()
 }
 
 type remoteOrderUpdatesSubscriptionPayload struct {
@@ -121,7 +121,7 @@ func (p remoteOrderUpdatesSubscriptionPayload) Channel() string {
 }
 
 func (p remoteOrderUpdatesSubscriptionPayload) Key() string {
-	return keyOrderUpdates(p.User)
+	return keyOrderUpdates()
 }
 
 type remoteOrderFillsSubscriptionPayload struct {
@@ -147,7 +147,7 @@ func (p remoteUserEventsSubscriptionPayload) Channel() string {
 }
 
 func (p remoteUserEventsSubscriptionPayload) Key() string {
-	return keyUserEvents(p.User)
+	return keyUserEvents()
 }
 
 type remoteUserFundingsSubscriptionPayload struct {
@@ -319,7 +319,7 @@ func (p remoteClearinghouseStateSubscriptionPayload) Channel() string {
 }
 
 func (p remoteClearinghouseStateSubscriptionPayload) Key() string {
-	return keyClearinghouseState(p.User, fp.OptionFromPtr(p.Dex))
+	return keyClearinghouseState(p.User, fp.OptionFromPtr(p.Dex).UnwrapOr(""))
 }
 
 type remoteOpenOrdersSubscriptionPayload struct {
@@ -333,7 +333,7 @@ func (p remoteOpenOrdersSubscriptionPayload) Channel() string {
 }
 
 func (p remoteOpenOrdersSubscriptionPayload) Key() string {
-	return keyOpenOrders(p.User, fp.OptionFromPtr(p.Dex))
+	return keyOpenOrders(p.User, fp.OptionFromPtr(p.Dex).UnwrapOr(""))
 }
 
 type remoteTwapStatesSubscriptionPayload struct {
@@ -347,7 +347,7 @@ func (p remoteTwapStatesSubscriptionPayload) Channel() string {
 }
 
 func (p remoteTwapStatesSubscriptionPayload) Key() string {
-	return keyTwapStates(p.User, fp.OptionFromPtr(p.Dex))
+	return keyTwapStates(p.User, fp.OptionFromPtr(p.Dex).UnwrapOr(""))
 }
 
 type remoteWebData3SubscriptionPayload struct {
@@ -362,7 +362,7 @@ func (p remoteWebData3SubscriptionPayload) Channel() string {
 
 func (p remoteWebData3SubscriptionPayload) Key() string {
 	// Deliberately exclude Dex: the server ignores it and the message does not carry it.
-	return keyWebData3(p.User, fp.None[string]())
+	return keyWebData3(p.User)
 }
 
 type remoteAssetCtxsSubscriptionPayload struct {

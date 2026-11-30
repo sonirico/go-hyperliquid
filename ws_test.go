@@ -415,6 +415,12 @@ func TestWsMessage_AllMids(t *testing.T) {
 
 		assertKeysCovered(t, raw, &AllMids{})
 	})
+
+	t.Run("covers every key of a builder dex message", func(t *testing.T) {
+		raw := newTestWsFixtureData(t, "ws_allMids_dex")
+
+		assertKeysCovered(t, raw, &AllMids{})
+	})
 }
 
 func TestWsMessage_L2Book(t *testing.T) {
@@ -1348,6 +1354,47 @@ func TestOpenOrdersSubscription(t *testing.T) {
 		msg := requireTestWsMessage(t, got)
 		require.Equal(t, dex, msg.Dex)
 	})
+
+	t.Run("delivers the message of the default dex given as an empty string", func(t *testing.T) {
+		dex := ""
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_openOrders"))
+		got := make(chan OpenOrders, 1)
+
+		_, err := f.client.OpenOrders(
+			OpenOrdersSubscriptionParams{User: user, Dex: &dex},
+			func(msg OpenOrders, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		require.Equal(t, user, requireTestWsMessage(t, got).User)
+	})
+
+	t.Run("delivers the message when the user is given in mixed case", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_openOrders"))
+		got := make(chan OpenOrders, 1)
+
+		_, err := f.client.OpenOrders(
+			OpenOrdersSubscriptionParams{User: testWsMixedCase(user)},
+			func(msg OpenOrders, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		require.Equal(t, user, requireTestWsMessage(t, got).User)
+	})
+}
+
+// testWsMixedCase returns the address with its hex digits in upper case, as a checksummed
+// address has some of them. The server answers with the lower case form.
+func testWsMixedCase(address string) string {
+	return "0x" + strings.ToUpper(strings.TrimPrefix(address, "0x"))
 }
 
 func TestTwapStatesSubscription(t *testing.T) {
@@ -1409,5 +1456,48 @@ func TestWebData3Subscription(t *testing.T) {
 
 		msg := requireTestWsMessage(t, got)
 		require.Equal(t, testWsUser, msg.UserState.User)
+	})
+}
+
+func TestAllMidsSubscription(t *testing.T) {
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_allMids"))
+		got := make(chan AllMids, 1)
+
+		_, err := f.client.AllMids(AllMidsSubscriptionParams{}, func(msg AllMids, err error) {
+			if err == nil {
+				got <- msg
+			}
+		})
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"allMids"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Mids)
+	})
+
+	t.Run("delivers a builder dex message only to the subscriber of that dex", func(t *testing.T) {
+		dex := "xyz"
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_allMids_dex"))
+		got := make(chan AllMids, 2)
+		wrong := make(chan AllMids, 2)
+
+		_, err := f.client.AllMids(AllMidsSubscriptionParams{}, func(msg AllMids, err error) {
+			if err == nil {
+				wrong <- msg
+			}
+		})
+		require.NoError(t, err)
+		_, err = f.client.AllMids(
+			AllMidsSubscriptionParams{Dex: &dex},
+			func(msg AllMids, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		require.Equal(t, dex, requireTestWsMessage(t, got).Dex)
+		require.Empty(t, wrong)
 	})
 }
