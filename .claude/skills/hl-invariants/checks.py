@@ -41,8 +41,8 @@ class Checker:
         self.examined.append(f"panic-in-library: {len(files)} library files")
         for path in files:
             for n, text in enumerate(path.read_text().splitlines(), 1):
-                if re.search(r"\bpanic\(", text) and not text.lstrip().startswith("//"):
-                    self.flag("panic-in-library", path.name, n, "library code panics, return an error")
+                if re.search(r"\b(panic|log\.Fatal\w*|os\.Exit)\(", text) and not text.lstrip().startswith("//"):
+                    self.flag("panic-in-library", path.name, n, "library code panics or exits the process, return an error")
 
     def check_sign_bypass(self):
         files = [p for p in self.library_files() if p.name.startswith("exchange_")]
@@ -64,37 +64,28 @@ class Checker:
             if not methods:
                 self.flag("ws-untested-subscription", path.name, 1, "no exported WebsocketClient method found")
             for name, line in methods:
-                if not re.search(rf"\.{name}\(", tests):
+                if not re.search(rf"\bclient\.{name}\(", tests):
                     self.flag("ws-untested-subscription", path.name, line, f"{name} is never called from a test, so nothing proves its callback runs")
 
     def check_ws_keys(self):
-        key_funcs = {}
-        users = []
+        names = []
         for _, name, params, body, line in self.funcs("ws_utils.go"):
-            if not name.startswith("key") or name == "key":
+            if not re.fullmatch(r"key[A-Z]\w*", name) or name in ("keyUser", "keyUserDex"):
                 continue
-            m = re.search(r"key\((Channel\w+)", body)
-            if not m:
-                continue
-            key_funcs[m.group(1)] = (name, bool(re.search(r"key\(Channel\w+,", body)))
+            names.append(name)
             if re.search(r"(^|,\s*)_ ", params):
                 self.flag("ws-key-ignores-param", "ws_utils.go", line, f"{name} drops a parameter, two subscriptions that differ in it share callbacks")
-            if re.search(r"\buser string", params) and "ToLower" not in body:
-                users.append(name)
-        self.examined.append(f"ws keys: {len(key_funcs)} key functions")
-        if users:
-            self.flag("ws-user-not-normalised", "ws_utils.go", 1, f"{len(users)} key functions use the user address as given, the server answers in lower case: {', '.join(users)}")
-        messages = [f for f in self.funcs("ws_types_subscriptable.go") if f[1] == "Key"]
-        receivers = {f[0] for f in messages}
-        for recv, name, _, body, line in messages:
-            if recv + "Message" in receivers:
-                continue
-            returns = re.findall(r"return (.+)", body)
-            bare = [r for r in returns if re.fullmatch(r"Channel\w+", r.strip())]
-            for channel in bare:
-                func = key_funcs.get(channel.strip())
-                if func and func[1]:
-                    self.flag("ws-key-mismatch", "ws_types_subscriptable.go", line, f"{recv}.Key returns the bare channel but {func[0]} adds parameters, the message never reaches its subscriber")
+            if re.search(r"\buser\b", params) and not re.search(r"\bkeyUser(Dex)?\(", body):
+                self.flag("ws-user-not-normalised", "ws_utils.go", line, f"{name} does not build its key with keyUser, a user address in mixed case never matches the lower case one of the message")
+        keys = [
+            f for name in ("ws_types_subscriptable.go", "ws_types_remote.go")
+            for f in [(name, *g) for g in self.funcs(name)] if f[2] == "Key"
+        ]
+        self.examined.append(f"ws keys: {len(names)} key functions, {len(keys)} Key methods")
+        for name, recv, _, _, body, line in keys:
+            for value in re.findall(r"return (.+)", body):
+                if value.strip() != '""' and not re.match(r"key[A-Z]\w*\(", value.strip()):
+                    self.flag("ws-key-mismatch", name, line, f"{recv}.Key builds its key by hand, the subscription and the message must call the same key function")
 
     def check_readme(self):
         blocks = re.findall(r"^```go\n(.*?)^```", (self.root / "README.md").read_text(), re.M | re.S)
