@@ -147,9 +147,10 @@ func TestUserSignedActions_SignedByTheWallet(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server, recorded := newUserSignedTestServer(t)
-			exchange := NewExchange(
+			exchange, err := NewExchange(
 				context.Background(), key, server.URL, &Meta{}, "", "", &SpotMeta{}, &MixedArray{},
 			)
+			require.NoError(t, err)
 
 			require.NoError(t, tt.call(context.Background(), exchange))
 
@@ -217,7 +218,7 @@ func TestUserSignedAmounts(t *testing.T) {
 		for _, ac := range amounts {
 			t.Run(tc.name+"/"+ac.wire, func(t *testing.T) {
 				server, recorded := newUserSignedTestServer(t)
-				exchange := NewExchange(
+				exchange, err := NewExchange(
 					context.Background(),
 					key,
 					server.URL,
@@ -227,6 +228,7 @@ func TestUserSignedAmounts(t *testing.T) {
 					&SpotMeta{},
 					&MixedArray{},
 				)
+				require.NoError(t, err)
 
 				callErr := tc.call(context.Background(), exchange, ac.amount)
 
@@ -244,9 +246,10 @@ func TestSendToEVMWithData_JSON(t *testing.T) {
 	key, err := crypto.GenerateKey()
 	require.NoError(t, err)
 	server, recorded := newUserSignedTestServer(t)
-	exchange := NewExchange(
+	exchange, err := NewExchange(
 		context.Background(), key, server.URL, &Meta{}, "", "", &SpotMeta{}, &MixedArray{},
 	)
+	require.NoError(t, err)
 
 	_, callErr := exchange.SendToEVMWithData(
 		context.Background(),

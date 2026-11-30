@@ -22,7 +22,7 @@ func newTestInfo(t *testing.T) *hyperliquid.Info {
 	t.Logf("API URL: %s", apiURL)
 
 	// Initialize test info
-	return hyperliquid.NewInfo(
+	info, err := hyperliquid.NewInfo(
 		context.TODO(),
 		apiURL,
 		true,
@@ -31,6 +31,10 @@ func newTestInfo(t *testing.T) *hyperliquid.Info {
 		nil,
 		hyperliquid.InfoOptDebugMode(),
 	)
+	if err != nil {
+		t.Fatalf("Failed to create test info: %v", err)
+	}
+	return info
 }
 
 func newTestExchange(t *testing.T) *hyperliquid.Exchange {
@@ -76,7 +80,7 @@ func newTestExchange(t *testing.T) *hyperliquid.Exchange {
 	}
 
 	// Initialize test exchange
-	return hyperliquid.NewExchange(
+	exchange, err := hyperliquid.NewExchange(
 		context.TODO(),
 		testPrivateKey,
 		apiURL,
@@ -87,4 +91,8 @@ func newTestExchange(t *testing.T) *hyperliquid.Exchange {
 		nil,
 		hyperliquid.ExchangeOptDebugMode(),
 	)
+	if err != nil {
+		t.Fatalf("Failed to create test exchange: %v", err)
+	}
+	return exchange
 }

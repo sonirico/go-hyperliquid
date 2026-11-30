@@ -163,7 +163,9 @@ func newTestStatusErrExchange(t *testing.T) *Exchange {
 	}))
 	t.Cleanup(server.Close)
 	meta := &Meta{Universe: []AssetInfo{{Name: "BTC", SzDecimals: 5}}}
-	return NewExchange(context.Background(), pk, server.URL, meta, "", "", &SpotMeta{}, nil)
+	ex, err := NewExchange(context.Background(), pk, server.URL, meta, "", "", &SpotMeta{}, nil)
+	require.NoError(t, err)
+	return ex
 }
 
 func TestActionError_StatusErr(t *testing.T) {
@@ -350,7 +352,7 @@ func TestPostAction_VaultAddress(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			server, recorded := newUserSignedTestServer(t)
-			ex := NewExchange(
+			ex, err := NewExchange(
 				context.Background(),
 				pk,
 				server.URL,
@@ -360,6 +362,7 @@ func TestPostAction_VaultAddress(t *testing.T) {
 				&SpotMeta{},
 				&MixedArray{},
 			)
+			require.NoError(t, err)
 
 			callErr := tc.call(context.Background(), ex)
 

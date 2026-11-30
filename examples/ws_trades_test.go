@@ -9,7 +9,10 @@ import (
 )
 
 func TestWebsocket(t *testing.T) {
-	ws := hyperliquid.NewWebsocketClient(hyperliquid.MainnetAPIURL)
+	ws, err := hyperliquid.NewWebsocketClient(hyperliquid.MainnetAPIURL)
+	if err != nil {
+		t.Fatalf("Failed to create client: %v", err)
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

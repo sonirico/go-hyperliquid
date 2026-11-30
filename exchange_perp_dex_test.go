@@ -102,7 +102,7 @@ func newPerpDexTestServer(t *testing.T) (*httptest.Server, func() []int) {
 func TestNewInfo_FetchesMetaForConfiguredPerpDex(t *testing.T) {
 	server, _ := newPerpDexTestServer(t)
 
-	info := NewInfo(
+	info, err := NewInfo(
 		context.Background(),
 		server.URL,
 		true,
@@ -111,6 +111,7 @@ func TestNewInfo_FetchesMetaForConfiguredPerpDex(t *testing.T) {
 		nil,
 		InfoOptPerpDexName("xyz"),
 	)
+	require.NoError(t, err)
 
 	asset, ok := info.CoinToAsset("xyz:TSLA")
 	require.True(t, ok, "xyz:TSLA should be mapped")
@@ -123,7 +124,7 @@ func TestNewInfo_FetchesMetaForConfiguredPerpDex(t *testing.T) {
 func TestSlippagePrice_UsesConfiguredPerpDexMids(t *testing.T) {
 	server, _ := newPerpDexTestServer(t)
 
-	exchange := NewExchange(
+	exchange, err := NewExchange(
 		context.Background(),
 		nil,
 		server.URL,
@@ -134,6 +135,7 @@ func TestSlippagePrice_UsesConfiguredPerpDexMids(t *testing.T) {
 		nil,
 		ExchangeOptPerpDex("xyz"),
 	)
+	require.NoError(t, err)
 
 	price, err := exchange.SlippagePrice(context.Background(), "xyz:XYZ100", true, 0, nil)
 	require.NoError(t, err)
@@ -143,7 +145,7 @@ func TestSlippagePrice_UsesConfiguredPerpDexMids(t *testing.T) {
 func TestSlippagePrice_BuilderPerpUsesPerpDecimals(t *testing.T) {
 	server, _ := newPerpDexTestServer(t)
 
-	exchange := NewExchange(
+	exchange, err := NewExchange(
 		context.Background(),
 		nil,
 		server.URL,
@@ -154,6 +156,7 @@ func TestSlippagePrice_BuilderPerpUsesPerpDecimals(t *testing.T) {
 		nil,
 		ExchangeOptPerpDex("xyz"),
 	)
+	require.NoError(t, err)
 
 	// szDecimals is 3, so a perp price may have at most 6 - 3 = 3 decimals.
 	px := 1.23456
@@ -169,7 +172,7 @@ func TestMarketClose_FindsConfiguredPerpDexPosition(t *testing.T) {
 	require.NoError(t, err)
 	address := crypto.PubkeyToAddress(privateKey.PublicKey).Hex()
 
-	exchange := NewExchange(
+	exchange, err := NewExchange(
 		context.Background(),
 		privateKey,
 		server.URL,
@@ -180,6 +183,7 @@ func TestMarketClose_FindsConfiguredPerpDexPosition(t *testing.T) {
 		nil,
 		ExchangeOptPerpDex("xyz"),
 	)
+	require.NoError(t, err)
 
 	px := 1.2
 	_, err = exchange.MarketClose(context.Background(), "xyz:TSLA", nil, &px, 0, nil, nil)

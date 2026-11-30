@@ -9,7 +9,10 @@ import (
 )
 
 func TestNotificationWebSocket(t *testing.T) {
-	ws := hyperliquid.NewWebsocketClient("")
+	ws, err := hyperliquid.NewWebsocketClient("")
+	if err != nil {
+		t.Fatalf("Failed to create client: %v", err)
+	}
 
 	if err := ws.Connect(context.Background()); err != nil {
 		t.Fatalf("Failed to connect: %v", err)

@@ -32,7 +32,7 @@ func NewInfo(
 	spotMeta *SpotMeta,
 	perpDexs *MixedArray,
 	opts ...InfoOpt,
-) *Info {
+) (*Info, error) {
 	info := &Info{
 		coinToAsset:    make(map[string]int),
 		nameToCoin:     make(map[string]string),
@@ -53,7 +53,7 @@ func NewInfo(
 		var err error
 		meta, err = info.Meta(ctx, info.perpDexName)
 		if err != nil {
-			panic(err)
+			return nil, err
 		}
 	}
 
@@ -61,7 +61,7 @@ func NewInfo(
 		var err error
 		spotMeta, err = info.SpotMeta(ctx)
 		if err != nil {
-			panic(err)
+			return nil, err
 		}
 	}
 
@@ -73,7 +73,7 @@ func NewInfo(
 			perpDexsNew, err := info.PerpDexs(ctx)
 			perpDexs = &perpDexsNew
 			if err != nil {
-				panic(err)
+				return nil, err
 			}
 		}
 		perpDexIndex := -1
@@ -88,8 +88,9 @@ func NewInfo(
 			}
 		}
 		if perpDexIndex < 0 {
-			panic(
-				fmt.Errorf("unknown perp dex %q (not present in /info perpDexs)", info.perpDexName),
+			return nil, fmt.Errorf(
+				"unknown perp dex %q (not present in /info perpDexs)",
+				info.perpDexName,
 			)
 		}
 		base := builderPerpAssetBase + perpDexIndex*10000
@@ -130,7 +131,7 @@ func NewInfo(
 		}
 	}
 
-	return info
+	return info, nil
 }
 
 // postTimeRangeRequest makes a POST request with time range parameters

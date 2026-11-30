@@ -128,11 +128,12 @@ func TestMarketClose_ReadsThePositionOfTheAccountItTrades(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server, recorded := newMarketCloseTestServer(t, positions)
-			exchange := NewExchange(
+			exchange, err := NewExchange(
 				context.Background(), key, server.URL, nil, tt.vault, tt.account, nil, nil,
 			)
+			require.NoError(t, err)
 
-			_, err := exchange.MarketClose(context.Background(), "BTC", nil, nil, 0.05, nil, nil)
+			_, err = exchange.MarketClose(context.Background(), "BTC", nil, nil, 0.05, nil, nil)
 			require.NoError(t, err)
 
 			users, orders := recorded()

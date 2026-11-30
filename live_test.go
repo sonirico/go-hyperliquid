@@ -37,10 +37,11 @@ func newTestLiveExchange(t *testing.T, pk *ecdsa.PrivateKey) (*Exchange, *liveTr
 	t.Helper()
 	transport := &liveTransport{}
 	meta := &Meta{Universe: []AssetInfo{{Name: "BTC", SzDecimals: 5}, {Name: "ETH", SzDecimals: 4}}}
-	ex := NewExchange(
+	ex, err := NewExchange(
 		context.Background(), pk, TestnetAPIURL, meta, "", "", &SpotMeta{}, nil,
 		ExchangeOptClientOptions(ClientOptHTTPClient(&http.Client{Transport: transport})),
 	)
+	require.NoError(t, err)
 	return ex, transport
 }
 

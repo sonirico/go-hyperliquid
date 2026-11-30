@@ -39,7 +39,7 @@ func NewExchange(
 	spotMeta *SpotMeta,
 	perpDexs *MixedArray,
 	opts ...ExchangeOpt,
-) *Exchange {
+) (*Exchange, error) {
 	ex := &Exchange{
 		privateKey:  privateKey,
 		vault:       vaultAddr,
@@ -56,9 +56,13 @@ func NewExchange(
 	}
 
 	ex.client = newClient(baseURL, ex.clientOpts...)
-	ex.info = NewInfo(ctx, baseURL, true, meta, spotMeta, perpDexs, ex.infoOpts...)
+	info, err := NewInfo(ctx, baseURL, true, meta, spotMeta, perpDexs, ex.infoOpts...)
+	if err != nil {
+		return nil, err
+	}
+	ex.info = info
 
-	return ex
+	return ex, nil
 }
 
 // nextNonce returns either the current timestamp in milliseconds or incremented by one to prevent duplicates

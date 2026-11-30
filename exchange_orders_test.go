@@ -35,7 +35,7 @@ func newExchange(key, url string) (*Exchange, error) {
 	}
 	accountAddr := crypto.PubkeyToAddress(*pubECDSA).Hex()
 
-	exchange := NewExchange(
+	return NewExchange(
 		context.TODO(),
 		privateKey,
 		url,
@@ -45,8 +45,6 @@ func newExchange(key, url string) (*Exchange, error) {
 		nil, // SpotMeta will be fetched automatically
 		nil, // PerpDexs will be fetched automatically
 	)
-
-	return exchange, nil
 }
 
 func scrubHLJSON(body string) string {

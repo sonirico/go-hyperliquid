@@ -22,24 +22,40 @@ import (
 )
 
 func TestNewWebsocketClient(t *testing.T) {
-	require.PanicsWithValue(t,
-		"baseURL must have a scheme set, either wss or ws",
-		func() { _ = NewWebsocketClient("foobar.com") },
-	)
+	type testCase struct {
+		name    string
+		baseURL string
+		wantErr string
+	}
 
-	require.NotPanics(t,
-		func() { _ = NewWebsocketClient(MainnetAPIURL) },
-		"Mainnet should always work",
-	)
+	testCases := []testCase{
+		{
+			name:    "rejects a URL without a scheme",
+			baseURL: "foobar.com",
+			wantErr: "baseURL must have a scheme set, either wss or ws",
+		},
+		{name: "rejects a URL that does not parse", baseURL: "http://[::1", wantErr: "invalid URL"},
+		{name: "accepts mainnet", baseURL: MainnetAPIURL},
+		{name: "defaults an empty URL to mainnet", baseURL: ""},
+	}
 
-	require.NotPanics(t,
-		func() { _ = NewWebsocketClient("") },
-		"empty URL should default to Mainnet",
-	)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			client, err := NewWebsocketClient(tc.baseURL)
+
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.NotNil(t, client)
+		})
+	}
 }
 
 func TestWsOptReadTimeout(t *testing.T) {
-	client := NewWebsocketClient(MainnetAPIURL, WsOptReadTimeout(42*time.Second))
+	client, err := NewWebsocketClient(MainnetAPIURL, WsOptReadTimeout(42*time.Second))
+	require.NoError(t, err)
 	require.Equal(t, 42*time.Second, client.readTimeout)
 }
 
@@ -73,7 +89,8 @@ func TestReadPumpReconnectsOnTimeout(t *testing.T) {
 	defer cancel()
 
 	// 200 ms timeout gives us several reconnect cycles within the 3 s context.
-	client := NewWebsocketClient(server.URL, WsOptReadTimeout(200*time.Millisecond))
+	client, err := NewWebsocketClient(server.URL, WsOptReadTimeout(200*time.Millisecond))
+	require.NoError(t, err)
 	require.NoError(t, client.Connect(ctx))
 
 	// Allow enough wall-clock time for multiple timeout → reconnect cycles.
@@ -141,7 +158,8 @@ func TestReadPumpReconnectsOnConnectionLoss(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 
-			client := NewWebsocketClient(server.URL)
+			client, err := NewWebsocketClient(server.URL)
+			require.NoError(t, err)
 			client.reconnectWait = 10 * time.Millisecond
 			require.NoError(t, client.Connect(ctx))
 			defer func() { require.NoError(t, client.Close()) }()
@@ -203,7 +221,8 @@ func TestReconnectKeepsOnePingPump(t *testing.T) {
 	require.Eventually(t, func() bool { return countPingPumps() == 0 },
 		time.Second, 10*time.Millisecond)
 
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	client.reconnectWait = 10 * time.Millisecond
 	require.NoError(t, client.Connect(ctx))
 	defer func() { require.NoError(t, client.Close()) }()
@@ -243,7 +262,8 @@ func TestCloseDoesNotReconnect(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	client.reconnectWait = 10 * time.Millisecond
 	require.NoError(t, client.Connect(ctx))
 	require.NoError(t, client.Close())
@@ -299,7 +319,8 @@ func TestReconnectBackoffResetsAfterSuccess(t *testing.T) {
 	defer cancel()
 
 	const initialWait = 50 * time.Millisecond
-	client := NewWebsocketClient(server.URL, WsOptReadTimeout(100*time.Millisecond))
+	client, err := NewWebsocketClient(server.URL, WsOptReadTimeout(100*time.Millisecond))
+	require.NoError(t, err)
 	client.reconnectWait = initialWait
 	require.NoError(t, client.Connect(ctx))
 	defer func() { require.NoError(t, client.Close()) }()
@@ -347,9 +368,10 @@ func TestServerErrorChannel(t *testing.T) {
 	defer server.Close()
 
 	errCh := make(chan error, 1)
-	client := NewWebsocketClient(server.URL, WsOptErrorHandler(func(err error) {
+	client, err := NewWebsocketClient(server.URL, WsOptErrorHandler(func(err error) {
 		errCh <- err
 	}))
+	require.NoError(t, err)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -368,13 +390,18 @@ func TestServerErrorChannel(t *testing.T) {
 }
 
 func TestServerErrorChannelWithoutHandler(t *testing.T) {
-	client := NewWebsocketClient(MainnetAPIURL)
-	err := client.dispatch(wsMessage{Channel: ChannelError, Data: []byte(`"boom"`)})
+	client, err := NewWebsocketClient(MainnetAPIURL)
+	require.NoError(t, err)
+	err = client.dispatch(wsMessage{Channel: ChannelError, Data: []byte(`"boom"`)})
 	require.NoError(t, err, "error channel should have a dispatcher")
 
 	// Non-string payloads are passed through as raw JSON.
 	var got error
-	client = NewWebsocketClient(MainnetAPIURL, WsOptErrorHandler(func(err error) { got = err }))
+	client, err = NewWebsocketClient(
+		MainnetAPIURL,
+		WsOptErrorHandler(func(err error) { got = err }),
+	)
+	require.NoError(t, err)
 	require.NoError(
 		t,
 		client.dispatch(wsMessage{Channel: ChannelError, Data: []byte(`{"code":1}`)}),
@@ -674,7 +701,8 @@ func newTestWsSubscribe(t *testing.T, fixture []byte) testWsSubscribe {
 
 	ctx, cancel := context.WithTimeout(context.Background(), testWsWait)
 	t.Cleanup(cancel)
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	require.NoError(t, client.Connect(ctx))
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 
@@ -1057,7 +1085,8 @@ func newTestWsPostClient(
 
 	ctx, cancel := context.WithTimeout(context.Background(), testWsWait)
 	t.Cleanup(cancel)
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	require.NoError(t, client.Connect(ctx))
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 

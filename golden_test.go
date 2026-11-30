@@ -131,11 +131,13 @@ func newTestGoldenFixture(t *testing.T, pk *ecdsa.PrivateKey) *goldenFixture {
 	t.Cleanup(server.Close)
 
 	meta := &Meta{Universe: []AssetInfo{{Name: "BTC", SzDecimals: 5}, {Name: "ETH", SzDecimals: 4}}}
-	fixture.exchange = NewExchange(
+	exchange, err := NewExchange(
 		context.Background(), pk, server.URL, meta, "", "", &SpotMeta{}, nil,
 		ExchangeOptL1Signer(fixture.signer),
 		ExchangeOptUserSignedSigner(fixture.signer),
 	)
+	require.NoError(t, err)
+	fixture.exchange = exchange
 	return fixture
 }
 
