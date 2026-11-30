@@ -450,6 +450,13 @@ make test    # unit tests, examples excluded
                 </a>
             </td>
             <td align="center">
+                <a href="https://github.com/im-vignesh">
+                    <img src="https://avatars.githubusercontent.com/u/16088625?v=4" width="100;" alt="im-vignesh"/>
+                    <br />
+                    <sub><b>Vigneshwaran</b></sub>
+                </a>
+            </td>
+            <td align="center">
                 <a href="https://github.com/chiliec">
                     <img src="https://avatars.githubusercontent.com/u/982358?v=4" width="100;" alt="chiliec"/>
                     <br />
@@ -470,6 +477,8 @@ make test    # unit tests, examples excluded
                     <sub><b>corver</b></sub>
                 </a>
             </td>
+		</tr>
+		<tr>
             <td align="center">
                 <a href="https://github.com/daatsuka">
                     <img src="https://avatars.githubusercontent.com/u/92530585?v=4" width="100;" alt="daatsuka"/>
@@ -477,8 +486,6 @@ make test    # unit tests, examples excluded
                     <sub><b>daatsuka</b></sub>
                 </a>
             </td>
-		</tr>
-		<tr>
             <td align="center">
                 <a href="https://github.com/feeeei">
                     <img src="https://avatars.githubusercontent.com/u/8032930?v=4" width="100;" alt="feeeei"/>
