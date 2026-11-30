@@ -27,7 +27,9 @@ for skill in skills:
         problems.append(f"{skill}: the receipt is of a tree with uncommitted changes, commit and run it again")
     if receipt["findings"]:
         problems.append(f"{skill}: {len(receipt['findings'])} findings")
-    rows.append(f"| {skill} | {len(receipt['findings'])} | {'; '.join(receipt['examined'])} |")
+    # A local path says nothing to the reader of the pull request.
+    examined = [line for line in receipt["examined"] if not line.startswith("receipt:")]
+    rows.append(f"| {skill} | {len(receipt['findings'])} | {'; '.join(examined)} |")
 if problems:
     print("\n".join(problems), file=sys.stderr)
     sys.exit(1)
