@@ -361,7 +361,8 @@ func (p remoteWebData3SubscriptionPayload) Channel() string {
 }
 
 func (p remoteWebData3SubscriptionPayload) Key() string {
-	return keyWebData3(p.User, fp.OptionFromPtr(p.Dex))
+	// Deliberately exclude Dex: the server ignores it and the message does not carry it.
+	return keyWebData3(p.User, fp.None[string]())
 }
 
 type remoteAssetCtxsSubscriptionPayload struct {

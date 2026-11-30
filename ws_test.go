@@ -1274,3 +1274,111 @@ func TestUserHistoricalOrdersSubscription(t *testing.T) {
 		require.NotEmpty(t, msg.OrderHistory)
 	})
 }
+
+func TestOpenOrdersSubscription(t *testing.T) {
+	const user = "0x010461c14e146ac35fe42271bdc1134ee31c703a"
+
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_openOrders"))
+		got := make(chan OpenOrders, 1)
+
+		_, err := f.client.OpenOrders(
+			OpenOrdersSubscriptionParams{User: user},
+			func(msg OpenOrders, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"openOrders","user":"`+user+`"}`)
+		msg := requireTestWsMessage(t, got)
+		require.Equal(t, user, msg.User)
+		require.NotEmpty(t, msg.Orders)
+	})
+
+	t.Run("delivers the message of a builder dex", func(t *testing.T) {
+		dex := "xyz"
+		f := newTestWsSubscribe(t, []byte(
+			`{"channel":"openOrders","data":{"dex":"xyz","user":"`+testWsVaultUser+`","orders":[]}}`,
+		))
+		got := make(chan OpenOrders, 1)
+
+		_, err := f.client.OpenOrders(
+			OpenOrdersSubscriptionParams{User: testWsVaultUser, Dex: &dex},
+			func(msg OpenOrders, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"openOrders","user":"`+testWsVaultUser+`","dex":"xyz"}`)
+		msg := requireTestWsMessage(t, got)
+		require.Equal(t, dex, msg.Dex)
+	})
+}
+
+func TestTwapStatesSubscription(t *testing.T) {
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_twapStates"))
+		got := make(chan TwapStates, 1)
+
+		_, err := f.client.TwapStates(
+			TwapStatesSubscriptionParams{User: testWsTwapUser},
+			func(msg TwapStates, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"twapStates","user":"`+testWsTwapUser+`"}`)
+		msg := requireTestWsMessage(t, got)
+		require.Equal(t, testWsTwapUser, msg.User)
+		require.NotEmpty(t, msg.States)
+	})
+}
+
+func TestWebData3Subscription(t *testing.T) {
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_webData3"))
+		got := make(chan WebData3, 1)
+
+		_, err := f.client.WebData3(
+			WebData3SubscriptionParams{User: testWsUser},
+			func(msg WebData3, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"webData3","user":"`+testWsUser+`"}`)
+		msg := requireTestWsMessage(t, got)
+		require.Equal(t, testWsUser, msg.UserState.User)
+	})
+
+	t.Run("delivers the fixture when a dex is given", func(t *testing.T) {
+		dex := "xyz"
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_webData3"))
+		got := make(chan WebData3, 1)
+
+		_, err := f.client.WebData3(
+			WebData3SubscriptionParams{User: testWsUser, Dex: &dex},
+			func(msg WebData3, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		msg := requireTestWsMessage(t, got)
+		require.Equal(t, testWsUser, msg.UserState.User)
+	})
+}
