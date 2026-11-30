@@ -3,7 +3,7 @@
 
 Usage: intake.py check <repo root> <pr number> <diff path>
        intake.py prove <repo root> <pr number> <worktree path>
-check: state, release prefix, overlap with other open pull requests, removed exported
+check: state, release prefix, receipt of the skills, overlap with other open pull requests, removed exported
 declarations, changed tests. Writes the diff to <diff path>. Runs no code of the pull request.
 prove: runs the unit tests of the pull request, then again with the non-test files of the
 base, and requires the second run to fail.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 PREFIX_RE = re.compile(r"^(fix|feat|test|refactor|chore|docs|ci)(\([\w-]+\))?(!)?: ")
 DECL_RE = re.compile(r"^(?:func (?:\([^)]*\) )?[A-Z]|type [A-Z]).*", re.M)
-FIELDS = "number,state,title,baseRefName,baseRefOid,headRefOid,files"
+FIELDS = "number,state,title,body,baseRefName,baseRefOid,headRefOid,files"
 
 
 def run(args, cwd, check=True):
@@ -59,6 +59,12 @@ class Intake:
         if not m:
             self.flag("title-prefix", "-", 0, "the title has no conventional prefix, a squash merge with it cuts no release")
         return bool(m and m.group(3))
+
+    def check_receipt(self):
+        marker = f"hl-receipt {self.head}"
+        self.examined.append(f"receipt: looked for `{marker}` in the description")
+        if marker not in self.pr["body"]:
+            self.flag("no-receipt", "-", 0, "the description has no receipt of the skills for the head commit, see AGENTS.md")
 
     def check_overlap(self):
         others = json.loads(run(["gh", "pr", "list", "--state", "open", "--limit", "100", "--json", "number,title,files"], self.root).stdout)
@@ -124,6 +130,7 @@ def main():
         if mode == "check":
             intake.check_state()
             breaking = intake.check_title()
+            intake.check_receipt()
             intake.check_overlap()
             intake.check_api(breaking)
             intake.check_tests()
