@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"math/big"
@@ -2344,13 +2345,20 @@ func (e *Exchange) MultiSig(
 	signatures []SignatureResult,
 	nonce int64,
 ) (*MultiSigResponse, error) {
+	outerSigner := e.walletAddress()
+	if outerSigner == "" {
+		return nil, errors.New(
+			"multiSig needs the outer signer: a private key, or the account address with injected signers",
+		)
+	}
+
 	multiSigAction := MultiSigAction{
 		Type:             "multiSig",
 		SignatureChainId: "0x66eee",
 		Signatures:       signatures,
 		Payload: MultiSigPayload{
 			MultiSigUser: strings.ToLower(multiSigUser),
-			OuterSigner:  strings.ToLower(crypto.PubkeyToAddress(e.privateKey.PublicKey).Hex()),
+			OuterSigner:  strings.ToLower(outerSigner),
 			Action:       action,
 		},
 	}

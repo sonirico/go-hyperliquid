@@ -2,9 +2,11 @@ package hyperliquid
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -445,4 +447,69 @@ func TestCreatedAddress(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, created, res.Data)
 	})
+}
+
+func TestMultiSig_InjectedSigner(t *testing.T) {
+	type testCase struct {
+		name        string
+		accountAddr string
+		wantErr     string
+	}
+
+	testCases := []testCase{
+		{name: "uses the account address as the outer signer", accountAddr: goldenMixed},
+		{
+			name:    "returns an error without a key and without an account address",
+			wantErr: "outer signer",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			pk := newTestGoldenKey(t, goldenKey)
+			signer := newGoldenSigner(pk)
+			var posted struct {
+				Action MultiSigAction `json:"action"`
+			}
+			server := httptest.NewServer(
+				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if err := json.NewDecoder(r.Body).Decode(&posted); err != nil {
+						t.Errorf("decode request: %v", err)
+					}
+					if _, err := io.WriteString(w, `{"status":"ok","response":{"type":"default"}}`); err != nil {
+						t.Errorf("write response: %v", err)
+					}
+				}),
+			)
+			t.Cleanup(server.Close)
+			ex, err := NewExchange(
+				context.Background(),
+				nil,
+				server.URL,
+				&Meta{},
+				"",
+				tc.accountAddr,
+				&SpotMeta{},
+				nil,
+				ExchangeOptL1Signer(signer),
+				ExchangeOptUserSignedSigner(signer),
+			)
+			require.NoError(t, err)
+
+			_, err = ex.MultiSig(
+				context.Background(),
+				goldenOther,
+				goldenNoop{Type: "noop"},
+				nil,
+				goldenNonce,
+			)
+
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, strings.ToLower(goldenMixed), posted.Action.Payload.OuterSigner)
+		})
+	}
 }

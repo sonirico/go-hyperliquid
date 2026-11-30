@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-
-	"github.com/ethereum/go-ethereum/crypto"
 )
 
 type CreateOrderRequest struct {
@@ -388,8 +386,8 @@ func (e *Exchange) MarketClose(
 	if address == "" {
 		address = e.accountAddr
 	}
-	if address == "" && e.privateKey != nil {
-		address = crypto.PubkeyToAddress(e.privateKey.PublicKey).Hex()
+	if address == "" {
+		address = e.walletAddress()
 	}
 
 	userState, err := e.info.UserState(ctx, address, e.dex)
