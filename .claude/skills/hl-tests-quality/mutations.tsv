@@ -1,0 +1,4 @@
+# <file><TAB><text to find, exactly once in the file><TAB><replacement>
+utils.go	math.Abs(rounded-withDecimals) >= 1e-3	math.Abs(rounded-withDecimals) >= 1e9
+exchange.go	raw.Status != "err"	raw.Status != "error"
+signing.go	source = "a" // mainnet	source = "b" // mainnet
