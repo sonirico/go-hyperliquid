@@ -92,7 +92,10 @@ class Intake:
             return
         run(["git", "worktree", "add", "--detach", str(worktree), self.head], self.root)
         try:
-            with_fix = run(["go", "test", "-count=1", "./..."], worktree, check=False)
+            # The examples package needs a private key, as `make test` knows.
+            listed = run(["go", "list", "./..."], worktree).stdout.split()
+            packages = [p for p in listed if not p.endswith("/examples")]
+            with_fix = run(["go", "test", "-count=1"] + packages, worktree, check=False)
             self.examined.append(f"prove: unit tests at the head exit {with_fix.returncode}")
             if with_fix.returncode != 0:
                 self.flag("tests-fail", "-", 0, "the unit tests fail at the head of the pull request")
@@ -102,7 +105,7 @@ class Intake:
                     run(["git", "checkout", self.base, "--", path], worktree)
                 else:
                     (worktree / path).unlink()
-            without_fix = run(["go", "test", "-count=1", "./..."], worktree, check=False)
+            without_fix = run(["go", "test", "-count=1"] + packages, worktree, check=False)
             built = "[build failed]" not in without_fix.stdout + without_fix.stderr
             self.examined.append(f"prove: unit tests with the code of the base exit {without_fix.returncode}, build {'ok' if built else 'failed'}")
             if without_fix.returncode == 0:
