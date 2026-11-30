@@ -1501,3 +1501,138 @@ func TestAllMidsSubscription(t *testing.T) {
 		require.Empty(t, wrong)
 	})
 }
+
+// newTestWsCallback returns a subscription callback and the channel it sends each message to.
+func newTestWsCallback[T any]() (chan T, func(T, error)) {
+	got := make(chan T, 1)
+	return got, func(msg T, err error) {
+		if err == nil {
+			got <- msg
+		}
+	}
+}
+
+func TestMarketDataSubscriptions(t *testing.T) {
+	t.Run("allDexsAssetCtxs sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_allDexsAssetCtxs"))
+		got, callback := newTestWsCallback[WsAllDexsAssetCtxs]()
+
+		_, err := f.client.AllDexsAssetCtxs(callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"allDexsAssetCtxs"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Ctxs)
+	})
+
+	t.Run("fastAssetCtxs sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_fastAssetCtxs"))
+		got, callback := newTestWsCallback[WsFastAssetCtxs]()
+
+		_, err := f.client.FastAssetCtxs(callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"fastAssetCtxs"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got))
+	})
+
+	t.Run("bbo sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_bbo"))
+		got, callback := newTestWsCallback[Bbo]()
+
+		_, err := f.client.Bbo(BboSubscriptionParams{Coin: "BTC"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"bbo","coin":"BTC"}`)
+		require.Equal(t, "BTC", requireTestWsMessage(t, got).Coin)
+	})
+
+	t.Run("candle sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_candle"))
+		got, callback := newTestWsCallback[Candle]()
+
+		_, err := f.client.Candles(CandlesSubscriptionParams{Coin: "BTC", Interval: "1m"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"candle","coin":"BTC","interval":"1m"}`)
+		require.Equal(t, "BTC", requireTestWsMessage(t, got).Symbol)
+	})
+
+	t.Run("l2Book sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_l2Book"))
+		got, callback := newTestWsCallback[L2Book]()
+
+		_, err := f.client.L2Book(L2BookSubscriptionParams{Coin: "BTC"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"l2Book","coin":"BTC"}`)
+		require.Equal(t, "BTC", requireTestWsMessage(t, got).Coin)
+	})
+
+	t.Run("trades sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_trades"))
+		got, callback := newTestWsCallback[[]Trade]()
+
+		_, err := f.client.Trades(TradesSubscriptionParams{Coin: "BTC"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"trades","coin":"BTC"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got))
+	})
+}
+
+func TestUserSubscriptions(t *testing.T) {
+	t.Run("clearinghouseState sends the payload and delivers the fixture", func(t *testing.T) {
+		const user = "0x010461c14e146ac35fe42271bdc1134ee31c703a"
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_clearinghouseState"))
+		got, callback := newTestWsCallback[ClearinghouseState]()
+
+		_, err := f.client.ClearinghouseState(
+			ClearinghouseStateSubscriptionParams{User: user},
+			callback,
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"clearinghouseState","user":"`+user+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).MarginSummary.AccountValue)
+	})
+
+	t.Run("userFills sends the payload and delivers the fixture", func(t *testing.T) {
+		const user = "0xb19e5191b3a97657807c704d58e2ffd33aa4ccdf"
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_userFills"))
+		got, callback := newTestWsCallback[WsOrderFills]()
+
+		_, err := f.client.OrderFills(OrderFillsSubscriptionParams{User: user}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"userFills","user":"`+user+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Fills)
+	})
+
+	t.Run("orderUpdates sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_orderUpdates"))
+		got, callback := newTestWsCallback[[]WsOrder]()
+
+		_, err := f.client.OrderUpdates(
+			OrderUpdatesSubscriptionParams{User: testWsVaultUser},
+			callback,
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"orderUpdates","user":"`+testWsVaultUser+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got))
+	})
+
+	t.Run("notification sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_notification_docs"))
+		got, callback := newTestWsCallback[Notification]()
+
+		_, err := f.client.Notification(
+			NotificationSubscriptionParams{User: testWsVaultUser},
+			callback,
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"notification","user":"`+testWsVaultUser+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Notification)
+	})
+}
