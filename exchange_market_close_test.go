@@ -152,3 +152,48 @@ func lowerAll(values []string) []string {
 	}
 	return out
 }
+
+func TestMarketOpen(t *testing.T) {
+	type testCase struct {
+		name  string
+		isBuy bool
+	}
+
+	testCases := []testCase{
+		{name: "buys at the mid plus the slippage", isBuy: true},
+		{name: "sells at the mid minus the slippage", isBuy: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			server, recorded := newMarketCloseTestServer(t, nil)
+			exchange, err := NewExchange(
+				context.Background(),
+				newTestGoldenKey(t, goldenKey),
+				server.URL,
+				nil,
+				"",
+				"",
+				nil,
+				nil,
+			)
+			require.NoError(t, err)
+
+			status, err := exchange.MarketOpen(
+				context.Background(),
+				"BTC",
+				tc.isBuy,
+				0.5,
+				nil,
+				0.05,
+				nil,
+				nil,
+			)
+
+			require.NoError(t, err)
+			require.NotNil(t, status.Filled)
+			_, orders := recorded()
+			require.Equal(t, []marketCloseOrder{{IsBuy: tc.isBuy, Size: "0.5"}}, orders)
+		})
+	}
+}

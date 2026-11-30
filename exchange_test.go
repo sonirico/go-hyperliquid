@@ -513,3 +513,87 @@ func TestMultiSig_InjectedSigner(t *testing.T) {
 		})
 	}
 }
+
+func TestExchange_NonceAndExpiry(t *testing.T) {
+	t.Run("SetLastNonce makes the next nonce follow the stored one", func(t *testing.T) {
+		server, recorded := newUserSignedTestServer(t)
+		ex, err := NewExchange(
+			context.Background(),
+			newTestGoldenKey(t, goldenKey),
+			server.URL,
+			&Meta{},
+			"",
+			"",
+			&SpotMeta{},
+			nil,
+		)
+		require.NoError(t, err)
+		future := time.Now().Add(time.Hour).UnixMilli()
+
+		ex.SetLastNonce(future)
+		_, err = ex.ScheduleCancel(context.Background(), nil)
+
+		require.NoError(t, err)
+		bodies := recorded()
+		require.Len(t, bodies, 1)
+		require.Equal(t, float64(future+1), bodies[0]["nonce"])
+	})
+
+	t.Run("SetExpiresAfter is posted with the action", func(t *testing.T) {
+		server, recorded := newUserSignedTestServer(t)
+		ex, err := NewExchange(
+			context.Background(),
+			newTestGoldenKey(t, goldenKey),
+			server.URL,
+			&Meta{},
+			"",
+			"",
+			&SpotMeta{},
+			nil,
+		)
+		require.NoError(t, err)
+		expiresAfter := int64(4102444800000)
+
+		ex.SetExpiresAfter(&expiresAfter)
+		_, err = ex.ScheduleCancel(context.Background(), nil)
+
+		require.NoError(t, err)
+		bodies := recorded()
+		require.Len(t, bodies, 1)
+		require.Equal(t, float64(expiresAfter), bodies[0]["expiresAfter"])
+	})
+}
+
+func TestAgentSendAsset(t *testing.T) {
+	t.Run("posts the action with its own nonce and no vault address", func(t *testing.T) {
+		server, recorded := newUserSignedTestServer(t)
+		ex, err := NewExchange(
+			context.Background(),
+			newTestGoldenKey(t, goldenKey),
+			server.URL,
+			&Meta{},
+			goldenOther,
+			"",
+			&SpotMeta{},
+			nil,
+		)
+		require.NoError(t, err)
+
+		_, err = ex.AgentSendAsset(context.Background(), goldenMixed, "", "spot", goldenToken, 1.5)
+
+		require.NoError(t, err)
+		bodies := recorded()
+		require.Len(t, bodies, 1)
+		require.Nil(t, bodies[0]["vaultAddress"])
+		require.Equal(t, map[string]any{
+			"type":           "agentSendAsset",
+			"destination":    goldenMixed,
+			"sourceDex":      "",
+			"destinationDex": "spot",
+			"token":          goldenToken,
+			"amount":         "1.5",
+			"fromSubAccount": goldenOther,
+			"nonce":          bodies[0]["nonce"],
+		}, bodies[0]["action"])
+	})
+}

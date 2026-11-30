@@ -427,3 +427,78 @@ func TestModifyOrder_ReturnsTheNewOrderStatus(t *testing.T) {
 	require.Equal(t, "batchModify", action["type"])
 	require.Len(t, action["modifies"], 1)
 }
+
+func TestOrderGrouping_UnmarshalJSON(t *testing.T) {
+	type testCase struct {
+		name string
+		raw  string
+		want OrderGrouping
+	}
+
+	testCases := []testCase{
+		{name: "a named grouping", raw: `"normalTpsl"`, want: NewOrderGroupingNormalTpsl()},
+		{name: "a priority grouping", raw: `{"p":3}`, want: NewOrderGroupingPriority(3)},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var got OrderGrouping
+
+			err := json.Unmarshal([]byte(tc.raw), &got)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+			encoded, err := json.Marshal(got)
+			require.NoError(t, err)
+			require.JSONEq(t, tc.raw, string(encoded))
+		})
+	}
+
+	t.Run("rejects a value that is neither", func(t *testing.T) {
+		var got OrderGrouping
+
+		err := json.Unmarshal([]byte(`[1]`), &got)
+
+		require.Error(t, err)
+	})
+}
+
+func TestOrderStatus_JSON(t *testing.T) {
+	type testCase struct {
+		name string
+		raw  string
+	}
+
+	testCases := []testCase{
+		{name: "a waiting order is a bare string", raw: `"waitingForFill"`},
+		{
+			name: "a resting order is an object",
+			raw:  `{"resting":{"oid":7,"cloid":null,"status":""}}`,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var status OrderStatus
+			require.NoError(t, json.Unmarshal([]byte(tc.raw), &status))
+
+			encoded, err := json.Marshal(status)
+
+			require.NoError(t, err)
+			require.JSONEq(t, tc.raw, string(encoded))
+			require.JSONEq(t, tc.raw, status.String())
+		})
+	}
+}
+
+func TestCreateOrderRequest_String(t *testing.T) {
+	t.Run("renders the request as JSON", func(t *testing.T) {
+		req := CreateOrderRequest{Coin: "BTC", IsBuy: true, Price: 50000, Size: 0.001}
+
+		got := req.String()
+
+		var decoded CreateOrderRequest
+		require.NoError(t, json.Unmarshal([]byte(got), &decoded))
+		require.Equal(t, req, decoded)
+	})
+}

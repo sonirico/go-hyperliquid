@@ -190,3 +190,16 @@ func TestMarketClose_FindsConfiguredPerpDexPosition(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []int{110001}, orderAssets())
 }
+
+func TestExchange_PerpDex(t *testing.T) {
+	t.Run("returns the configured builder dex", func(t *testing.T) {
+		server, _ := newPerpDexTestServer(t)
+
+		exchange, err := NewExchange(
+			context.Background(), nil, server.URL, nil, "", "", nil, nil, ExchangeOptPerpDex("xyz"),
+		)
+
+		require.NoError(t, err)
+		require.Equal(t, "xyz", exchange.PerpDex())
+	})
+}
