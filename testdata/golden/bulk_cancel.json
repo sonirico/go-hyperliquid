@@ -1,0 +1,36 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "cancel",
+    "cancels": [
+      {
+        "a": 0,
+        "o": 123
+      },
+      {
+        "a": 1,
+        "o": 124
+      }
+    ]
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0x764672f38509b4f770fc405ac37d73abee8f4180b74eabd647d812a4d89fe5d2",
+    "s": "0x60f0635e0d656dc625e2e0df66a45c21a0a7fed6b9f9be344b5a2ec514d2429e",
+    "v": 28
+  }
+}

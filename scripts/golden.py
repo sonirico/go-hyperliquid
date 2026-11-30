@@ -202,6 +202,10 @@ cases = {
     "batch_modify": lambda: ex.bulk_modify_orders_new([limit_modify(123)]),
     "cancel": lambda: ex.cancel("BTC", 123),
     "cancel_by_cloid": lambda: ex.cancel_by_cloid("BTC", Cloid.from_str(CLOID)),
+    "bulk_cancel": lambda: ex.bulk_cancel([{"coin": "BTC", "oid": 123}, {"coin": "ETH", "oid": 124}]),
+    "bulk_cancel_by_cloid": lambda: ex.bulk_cancel_by_cloid(
+        [{"coin": "BTC", "cloid": Cloid.from_str(CLOID)}, {"coin": "ETH", "cloid": Cloid.from_str(CLOID)}]
+    ),
     "schedule_cancel": lambda: ex.schedule_cancel(SCHEDULE_TIME),
     "update_leverage": lambda: ex.update_leverage(5, "BTC", True),
     "set_referrer": lambda: ex.set_referrer("ABC"),

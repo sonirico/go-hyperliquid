@@ -356,6 +356,20 @@ func goldenRows(userAddress string) []goldenRow {
 			_, err := ex.CancelByCloid(ctx, "BTC", goldenCloid)
 			return err
 		}},
+		{name: "bulk_cancel", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.BulkCancel(ctx, []CancelOrderRequest{
+				{Coin: "BTC", OrderID: oid},
+				{Coin: "ETH", OrderID: oid + 1},
+			})
+			return err
+		}},
+		{name: "bulk_cancel_by_cloid", call: func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.BulkCancelByCloids(ctx, []CancelOrderRequestByCloid{
+				{Coin: "BTC", Cloid: goldenCloid},
+				{Coin: "ETH", Cloid: goldenCloid},
+			})
+			return err
+		}},
 		{name: "schedule_cancel", call: func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.ScheduleCancel(ctx, &scheduleTime)
 			return err
