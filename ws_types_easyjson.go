@@ -6136,6 +6136,12 @@ func easyjson8df87204DecodeGithubComSoniricoGoHyperliquid46(in *jlexer.Lexer, ou
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
 		switch key {
+		case "dex":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Dex = string(in.String())
+			}
 		case "mids":
 			if in.IsNull() {
 				in.Skip()
@@ -6170,9 +6176,20 @@ func easyjson8df87204EncodeGithubComSoniricoGoHyperliquid46(out *jwriter.Writer,
 	out.RawByte('{')
 	first := true
 	_ = first
+	if in.Dex != "" {
+		const prefix string = ",\"dex\":"
+		first = false
+		out.RawString(prefix[1:])
+		out.String(string(in.Dex))
+	}
 	{
 		const prefix string = ",\"mids\":"
-		out.RawString(prefix[1:])
+		if first {
+			first = false
+			out.RawString(prefix[1:])
+		} else {
+			out.RawString(prefix)
+		}
 		if in.Mids == nil && (out.Flags&jwriter.NilMapAsEmpty) == 0 {
 			out.RawString(`null`)
 		} else {

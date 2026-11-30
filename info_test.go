@@ -14,7 +14,8 @@ import (
 )
 
 func TestMetaAndAssetCtxs(t *testing.T) {
-	info := NewInfo(context.Background(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.Background(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "MetaAndAssetCtxs")
 
@@ -134,7 +135,8 @@ func TestMetaAndAssetCtxs(t *testing.T) {
 }
 
 func TestSpotMetaAndAssetCtxs(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "SpotMetaAndAssetCtxs")
 
@@ -197,7 +199,8 @@ func TestSpotMetaAndAssetCtxs(t *testing.T) {
 }
 
 func TestMeta(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "Meta")
 
@@ -247,7 +250,8 @@ func TestMeta(t *testing.T) {
 }
 
 func TestSpotMeta(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "SpotMeta")
 
@@ -305,7 +309,8 @@ func TestSpotMeta(t *testing.T) {
 }
 
 func TestAllPerpMetas(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 	result, err := info.AllPerpMetas(context.TODO())
 	t.Logf("res: %+v", result)
 	t.Logf("err: %v", err)
@@ -362,7 +367,8 @@ func TestQueryOrderByOid(t *testing.T) {
 		useTestnet   bool
 	}
 
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	cases := []tc{
 		{
@@ -463,7 +469,7 @@ func TestQueryOrderByOid(t *testing.T) {
 
 			var infoInstance *Info
 			if tc.useTestnet {
-				infoInstance = NewInfo(
+				infoInstance, err = NewInfo(
 					context.TODO(),
 					TestnetAPIURL,
 					true,
@@ -471,6 +477,7 @@ func TestQueryOrderByOid(t *testing.T) {
 					&SpotMeta{},
 					nil,
 				)
+				require.NoError(t, err)
 			} else {
 				infoInstance = info
 			}
@@ -522,7 +529,8 @@ func TestUserFillsByTime(t *testing.T) {
 		useTestnet   bool
 	}
 
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	cases := []tc{
 		{
@@ -588,7 +596,7 @@ func TestUserFillsByTime(t *testing.T) {
 
 			var infoInstance *Info
 			if tc.useTestnet {
-				infoInstance = NewInfo(
+				infoInstance, err = NewInfo(
 					context.TODO(),
 					TestnetAPIURL,
 					true,
@@ -596,6 +604,7 @@ func TestUserFillsByTime(t *testing.T) {
 					&SpotMeta{},
 					nil,
 				)
+				require.NoError(t, err)
 			} else {
 				infoInstance = info
 			}
@@ -646,7 +655,8 @@ func TestSpotUserState(t *testing.T) {
 		useTestnet   bool
 	}
 
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	cases := []tc{
 		{
@@ -689,7 +699,7 @@ func TestSpotUserState(t *testing.T) {
 
 			var infoInstance *Info
 			if tc.useTestnet {
-				infoInstance = NewInfo(
+				infoInstance, err = NewInfo(
 					context.TODO(),
 					TestnetAPIURL,
 					true,
@@ -697,6 +707,7 @@ func TestSpotUserState(t *testing.T) {
 					&SpotMeta{},
 					nil,
 				)
+				require.NoError(t, err)
 			} else {
 				infoInstance = info
 			}
@@ -742,7 +753,8 @@ func TestUserActiveAssetData(t *testing.T) {
 		useTestnet   bool
 	}
 
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	cases := []tc{
 		{
@@ -772,7 +784,7 @@ func TestUserActiveAssetData(t *testing.T) {
 
 			var infoInstance *Info
 			if tc.useTestnet {
-				infoInstance = NewInfo(
+				infoInstance, err = NewInfo(
 					context.TODO(),
 					TestnetAPIURL,
 					true,
@@ -780,6 +792,7 @@ func TestUserActiveAssetData(t *testing.T) {
 					&SpotMeta{},
 					nil,
 				)
+				require.NoError(t, err)
 			} else {
 				infoInstance = info
 			}
@@ -807,7 +820,8 @@ func TestUserActiveAssetData(t *testing.T) {
 }
 
 func TestTokenDetails(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	type tc struct {
 		name    string
@@ -839,7 +853,8 @@ func TestTokenDetails(t *testing.T) {
 }
 
 func TestPerpDexs(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "PerpDexs")
 
@@ -863,7 +878,8 @@ func TestPerpDexs(t *testing.T) {
 }
 
 func TestMetaWithDex(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "Meta_WithDex")
 
@@ -883,7 +899,8 @@ func TestMetaWithDex(t *testing.T) {
 func TestUserStateWithDex(t *testing.T) {
 	// Use a known test address
 	testAddress := "0xcd5051944f780a621ee62e39e493c489668acf4d"
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "UserState_WithDex")
 
@@ -900,7 +917,8 @@ func TestUserStateWithDex(t *testing.T) {
 }
 
 func TestAllMidsWithDex(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "AllMids_WithDex")
 
@@ -920,7 +938,8 @@ func TestAllMidsWithDex(t *testing.T) {
 func TestOpenOrdersWithDex(t *testing.T) {
 	// Use a known test address
 	testAddress := "0xcd5051944f780a621ee62e39e493c489668acf4d"
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "OpenOrders_WithDex")
 
@@ -939,7 +958,8 @@ func TestOpenOrdersWithDex(t *testing.T) {
 func TestFrontendOpenOrdersWithDex(t *testing.T) {
 	// Use a known test address
 	testAddress := "0xcd5051944f780a621ee62e39e493c489668acf4d"
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "FrontendOpenOrders_WithDex")
 
@@ -956,7 +976,8 @@ func TestFrontendOpenOrdersWithDex(t *testing.T) {
 }
 
 func TestPerpDexLimits(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	// First get available DEXs
 	initRecorder(t, false, "PerpDexs_ForLimits")
@@ -997,7 +1018,8 @@ func TestPerpDexLimits(t *testing.T) {
 }
 
 func TestPerpDexStatus(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	// First get available DEXs to test with a specific DEX
 	initRecorder(t, false, "PerpDexs_ForStatus")
@@ -1031,7 +1053,8 @@ func TestPerpDexStatus(t *testing.T) {
 }
 
 func TestPerpDeployAuctionStatus(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	initRecorder(t, false, "PerpDeployAuctionStatus")
 
@@ -1048,10 +1071,11 @@ func TestPerpDeployAuctionStatus(t *testing.T) {
 }
 
 func TestPerpDexLimits_RequiresNonEmptyDex(t *testing.T) {
-	info := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	info, err := NewInfo(context.TODO(), MainnetAPIURL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
 
 	// PerpDexLimits should fail with empty dex
-	_, err := info.PerpDexLimits(context.TODO(), "")
+	_, err = info.PerpDexLimits(context.TODO(), "")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "dex parameter is required")
 }
@@ -1082,7 +1106,9 @@ func newTestSpotPairInfo(t *testing.T, response string) (*Info, *map[string]any)
 			{Name: "HYPE", Index: 150, SzDecimals: 2},
 		},
 	}
-	return NewInfo(context.TODO(), server.URL, true, &Meta{}, spotMeta, nil), &got
+	info, err := NewInfo(context.TODO(), server.URL, true, &Meta{}, spotMeta, nil)
+	require.NoError(t, err)
+	return info, &got
 }
 
 func TestSpotPairName(t *testing.T) {
@@ -1105,7 +1131,7 @@ func TestSpotPairName(t *testing.T) {
 
 	t.Run("the slippage price reads the mid of the coin", func(t *testing.T) {
 		info, _ := newTestSpotPairInfo(t, `{"@107":"25"}`)
-		exchange := NewExchange(
+		exchange, err := NewExchange(
 			context.TODO(),
 			nil,
 			MainnetAPIURL,
@@ -1115,6 +1141,7 @@ func TestSpotPairName(t *testing.T) {
 			&SpotMeta{},
 			nil,
 		)
+		require.NoError(t, err)
 		exchange.info = info
 
 		price, err := exchange.SlippagePrice(context.TODO(), "HYPE/USDC", true, 0, nil)
@@ -1170,4 +1197,74 @@ func mustJSON(t *testing.T, v any) string {
 	raw, err := json.Marshal(v)
 	require.NoError(t, err)
 	return string(raw)
+}
+
+func newTestFailingInfoServer(t *testing.T, failing string) *httptest.Server {
+	t.Helper()
+	responses := map[string]string{
+		"meta":     `{"universe":[{"name":"BTC","szDecimals":5}],"marginTables":[]}`,
+		"spotMeta": `{"universe":[],"tokens":[]}`,
+		"perpDexs": `[null]`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Type string `json:"type"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Type == failing {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		if _, err := io.WriteString(w, responses[body.Type]); err != nil {
+			t.Errorf("write response: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func TestNewInfo_ReturnsError(t *testing.T) {
+	type testCase struct {
+		name    string
+		failing string
+		opts    []InfoOpt
+		wantErr string
+	}
+
+	testCases := []testCase{
+		{name: "when the meta request fails", failing: "meta", wantErr: "status 500"},
+		{name: "when the spot meta request fails", failing: "spotMeta", wantErr: "status 500"},
+		{
+			name:    "when the perp dexs request fails",
+			failing: "perpDexs",
+			opts:    []InfoOpt{InfoOptPerpDexName("xyz")},
+			wantErr: "status 500",
+		},
+		{
+			name:    "when the perp dex is unknown",
+			opts:    []InfoOpt{InfoOptPerpDexName("xyz")},
+			wantErr: `unknown perp dex "xyz"`,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			server := newTestFailingInfoServer(t, tc.failing)
+
+			info, err := NewInfo(context.Background(), server.URL, true, nil, nil, nil, tc.opts...)
+
+			require.ErrorContains(t, err, tc.wantErr)
+			require.Nil(t, info)
+		})
+	}
+}
+
+func TestNewExchange_ReturnsError(t *testing.T) {
+	t.Run("when the meta request fails", func(t *testing.T) {
+		server := newTestFailingInfoServer(t, "meta")
+
+		exchange, err := NewExchange(context.Background(), nil, server.URL, nil, "", "", nil, nil)
+
+		require.ErrorContains(t, err, "status 500")
+		require.Nil(t, exchange)
+	})
 }

@@ -289,3 +289,11 @@ func TestSpotAssetCtx_MarshalJSON(t *testing.T) {
 func stringPtr(s string) *string {
 	return &s
 }
+
+func TestCloid_ToRaw(t *testing.T) {
+	t.Run("returns the value as given", func(t *testing.T) {
+		cloid := Cloid{Value: goldenCloid}
+
+		require.Equal(t, goldenCloid, cloid.ToRaw())
+	})
+}

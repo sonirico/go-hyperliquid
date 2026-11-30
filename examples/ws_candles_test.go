@@ -9,7 +9,10 @@ import (
 )
 
 func TestCandleWebSocket(t *testing.T) {
-	ws := hl.NewWebsocketClient(hl.MainnetAPIURL)
+	ws, err := hl.NewWebsocketClient(hl.MainnetAPIURL)
+	if err != nil {
+		t.Fatalf("Failed to create client: %v", err)
+	}
 
 	if err := ws.Connect(context.Background()); err != nil {
 		t.Fatalf("Failed to connect: %v", err)

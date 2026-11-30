@@ -84,6 +84,11 @@ def l1(action):
     return ex._post_action(action, sig, NONCE)
 
 
+def l1_mainnet(action):
+    sig = sg.sign_l1_action(wallet, action, None, NONCE, None, True)
+    return ex._post_action(action, sig, NONCE)
+
+
 def user(action, payload_types, primary_type):
     sig = sg.sign_user_signed_action(wallet, action, payload_types, primary_type, False)
     return ex._post_action(action, sig, NONCE)
@@ -200,8 +205,13 @@ cases = {
     ),
     "order_priority": lambda: ex.bulk_orders([ENTRY_ORDER], grouping={"p": 1}),
     "batch_modify": lambda: ex.bulk_modify_orders_new([limit_modify(123)]),
+    "noop_mainnet": lambda: l1_mainnet({"type": "noop"}),
     "cancel": lambda: ex.cancel("BTC", 123),
     "cancel_by_cloid": lambda: ex.cancel_by_cloid("BTC", Cloid.from_str(CLOID)),
+    "bulk_cancel": lambda: ex.bulk_cancel([{"coin": "BTC", "oid": 123}, {"coin": "ETH", "oid": 124}]),
+    "bulk_cancel_by_cloid": lambda: ex.bulk_cancel_by_cloid(
+        [{"coin": "BTC", "cloid": Cloid.from_str(CLOID)}, {"coin": "ETH", "cloid": Cloid.from_str(CLOID)}]
+    ),
     "schedule_cancel": lambda: ex.schedule_cancel(SCHEDULE_TIME),
     "update_leverage": lambda: ex.update_leverage(5, "BTC", True),
     "set_referrer": lambda: ex.set_referrer("ABC"),

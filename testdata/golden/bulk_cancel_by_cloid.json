@@ -1,0 +1,36 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "cancelByCloid",
+    "cancels": [
+      {
+        "asset": 0,
+        "cloid": "0x00000000000000000000000000000001"
+      },
+      {
+        "asset": 1,
+        "cloid": "0x00000000000000000000000000000001"
+      }
+    ]
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": false,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0xa35138d90bbf77d886e633a4631e6ba47a47ccd2b00e000ac06321b8f3c75c95",
+    "s": "0x7d1023ad1327331579e64150d9ab2edfca116553b334e21a51a90d35db868a6e",
+    "v": 28
+  }
+}

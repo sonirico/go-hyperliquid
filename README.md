@@ -41,7 +41,10 @@ import (
 
 func main() {
 	ctx := context.Background()
-	info := hyperliquid.NewInfo(ctx, hyperliquid.MainnetAPIURL, true, nil, nil, nil)
+	info, err := hyperliquid.NewInfo(ctx, hyperliquid.MainnetAPIURL, true, nil, nil, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	mids, err := info.AllMids(ctx)
 	if err != nil {
@@ -82,7 +85,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	exchange := hyperliquid.NewExchange(
+	exchange, err := hyperliquid.NewExchange(
 		ctx,
 		privateKey,
 		hyperliquid.TestnetAPIURL,
@@ -92,6 +95,9 @@ func main() {
 		nil, // spot meta, fetched when nil
 		nil, // perp dexs, fetched when nil
 	)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	status, err := exchange.Order(ctx, hyperliquid.CreateOrderRequest{
 		Coin:  "BTC",
@@ -139,12 +145,15 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	ws := hyperliquid.NewWebsocketClient(hyperliquid.MainnetAPIURL)
+	ws, err := hyperliquid.NewWebsocketClient(hyperliquid.MainnetAPIURL)
+	if err != nil {
+		log.Fatal(err)
+	}
 	if err := ws.Connect(ctx); err != nil {
 		log.Fatal(err)
 	}
 
-	_, err := ws.Trades(
+	_, err = ws.Trades(
 		hyperliquid.TradesSubscriptionParams{Coin: "BTC"},
 		func(trades []hyperliquid.Trade, err error) {
 			if err != nil {

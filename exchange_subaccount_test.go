@@ -14,9 +14,10 @@ func TestSubAccountSpotTransfer_SendsAmountAsString(t *testing.T) {
 	require.NoError(t, err)
 
 	server, recorded := newUserSignedTestServer(t)
-	exchange := NewExchange(
+	exchange, err := NewExchange(
 		context.Background(), key, server.URL, &Meta{}, "", "", &SpotMeta{}, &MixedArray{},
 	)
+	require.NoError(t, err)
 
 	_, err = exchange.SubAccountSpotTransfer(
 		context.Background(),

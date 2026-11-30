@@ -72,7 +72,8 @@ func newTwapTestExchange(t *testing.T, response string) (*Exchange, *map[string]
 	)
 	require.NoError(t, err)
 	meta := &Meta{Universe: []AssetInfo{{Name: "BTC", SzDecimals: 5}, {Name: "ETH", SzDecimals: 4}}}
-	ex := NewExchange(context.TODO(), key, server.URL, meta, "", "", &SpotMeta{}, nil)
+	ex, err := NewExchange(context.TODO(), key, server.URL, meta, "", "", &SpotMeta{}, nil)
+	require.NoError(t, err)
 	return ex, &body
 }
 

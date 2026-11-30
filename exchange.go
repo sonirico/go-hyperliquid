@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethereum/go-ethereum/signer/core/apitypes"
 )
 
@@ -39,7 +40,7 @@ func NewExchange(
 	spotMeta *SpotMeta,
 	perpDexs *MixedArray,
 	opts ...ExchangeOpt,
-) *Exchange {
+) (*Exchange, error) {
 	ex := &Exchange{
 		privateKey:  privateKey,
 		vault:       vaultAddr,
@@ -56,9 +57,22 @@ func NewExchange(
 	}
 
 	ex.client = newClient(baseURL, ex.clientOpts...)
-	ex.info = NewInfo(ctx, baseURL, true, meta, spotMeta, perpDexs, ex.infoOpts...)
+	info, err := NewInfo(ctx, baseURL, true, meta, spotMeta, perpDexs, ex.infoOpts...)
+	if err != nil {
+		return nil, err
+	}
+	ex.info = info
 
-	return ex
+	return ex, nil
+}
+
+// walletAddress returns the address of the private key, or the account address when the signers
+// are injected and there is no key. It is empty when neither is set.
+func (e *Exchange) walletAddress() string {
+	if e.privateKey == nil {
+		return e.accountAddr
+	}
+	return crypto.PubkeyToAddress(e.privateKey.PublicKey).Hex()
 }
 
 // nextNonce returns either the current timestamp in milliseconds or incremented by one to prevent duplicates

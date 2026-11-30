@@ -2,9 +2,11 @@ package hyperliquid
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -163,7 +165,9 @@ func newTestStatusErrExchange(t *testing.T) *Exchange {
 	}))
 	t.Cleanup(server.Close)
 	meta := &Meta{Universe: []AssetInfo{{Name: "BTC", SzDecimals: 5}}}
-	return NewExchange(context.Background(), pk, server.URL, meta, "", "", &SpotMeta{}, nil)
+	ex, err := NewExchange(context.Background(), pk, server.URL, meta, "", "", &SpotMeta{}, nil)
+	require.NoError(t, err)
+	return ex
 }
 
 func TestActionError_StatusErr(t *testing.T) {
@@ -350,7 +354,7 @@ func TestPostAction_VaultAddress(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			server, recorded := newUserSignedTestServer(t)
-			ex := NewExchange(
+			ex, err := NewExchange(
 				context.Background(),
 				pk,
 				server.URL,
@@ -360,6 +364,7 @@ func TestPostAction_VaultAddress(t *testing.T) {
 				&SpotMeta{},
 				&MixedArray{},
 			)
+			require.NoError(t, err)
 
 			callErr := tc.call(context.Background(), ex)
 
@@ -441,5 +446,154 @@ func TestCreatedAddress(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Equal(t, created, res.Data)
+	})
+}
+
+func TestMultiSig_InjectedSigner(t *testing.T) {
+	type testCase struct {
+		name        string
+		accountAddr string
+		wantErr     string
+	}
+
+	testCases := []testCase{
+		{name: "uses the account address as the outer signer", accountAddr: goldenMixed},
+		{
+			name:    "returns an error without a key and without an account address",
+			wantErr: "outer signer",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			pk := newTestGoldenKey(t, goldenKey)
+			signer := newGoldenSigner(pk)
+			var posted struct {
+				Action MultiSigAction `json:"action"`
+			}
+			server := httptest.NewServer(
+				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if err := json.NewDecoder(r.Body).Decode(&posted); err != nil {
+						t.Errorf("decode request: %v", err)
+					}
+					if _, err := io.WriteString(w, `{"status":"ok","response":{"type":"default"}}`); err != nil {
+						t.Errorf("write response: %v", err)
+					}
+				}),
+			)
+			t.Cleanup(server.Close)
+			ex, err := NewExchange(
+				context.Background(),
+				nil,
+				server.URL,
+				&Meta{},
+				"",
+				tc.accountAddr,
+				&SpotMeta{},
+				nil,
+				ExchangeOptL1Signer(signer),
+				ExchangeOptUserSignedSigner(signer),
+			)
+			require.NoError(t, err)
+
+			_, err = ex.MultiSig(
+				context.Background(),
+				goldenOther,
+				goldenNoop{Type: "noop"},
+				nil,
+				goldenNonce,
+			)
+
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, strings.ToLower(goldenMixed), posted.Action.Payload.OuterSigner)
+		})
+	}
+}
+
+func TestExchange_NonceAndExpiry(t *testing.T) {
+	t.Run("SetLastNonce makes the next nonce follow the stored one", func(t *testing.T) {
+		server, recorded := newUserSignedTestServer(t)
+		ex, err := NewExchange(
+			context.Background(),
+			newTestGoldenKey(t, goldenKey),
+			server.URL,
+			&Meta{},
+			"",
+			"",
+			&SpotMeta{},
+			nil,
+		)
+		require.NoError(t, err)
+		future := time.Now().Add(time.Hour).UnixMilli()
+
+		ex.SetLastNonce(future)
+		_, err = ex.ScheduleCancel(context.Background(), nil)
+
+		require.NoError(t, err)
+		bodies := recorded()
+		require.Len(t, bodies, 1)
+		require.Equal(t, float64(future+1), bodies[0]["nonce"])
+	})
+
+	t.Run("SetExpiresAfter is posted with the action", func(t *testing.T) {
+		server, recorded := newUserSignedTestServer(t)
+		ex, err := NewExchange(
+			context.Background(),
+			newTestGoldenKey(t, goldenKey),
+			server.URL,
+			&Meta{},
+			"",
+			"",
+			&SpotMeta{},
+			nil,
+		)
+		require.NoError(t, err)
+		expiresAfter := int64(4102444800000)
+
+		ex.SetExpiresAfter(&expiresAfter)
+		_, err = ex.ScheduleCancel(context.Background(), nil)
+
+		require.NoError(t, err)
+		bodies := recorded()
+		require.Len(t, bodies, 1)
+		require.Equal(t, float64(expiresAfter), bodies[0]["expiresAfter"])
+	})
+}
+
+func TestAgentSendAsset(t *testing.T) {
+	t.Run("posts the action with its own nonce and no vault address", func(t *testing.T) {
+		server, recorded := newUserSignedTestServer(t)
+		ex, err := NewExchange(
+			context.Background(),
+			newTestGoldenKey(t, goldenKey),
+			server.URL,
+			&Meta{},
+			goldenOther,
+			"",
+			&SpotMeta{},
+			nil,
+		)
+		require.NoError(t, err)
+
+		_, err = ex.AgentSendAsset(context.Background(), goldenMixed, "", "spot", goldenToken, 1.5)
+
+		require.NoError(t, err)
+		bodies := recorded()
+		require.Len(t, bodies, 1)
+		require.Nil(t, bodies[0]["vaultAddress"])
+		require.Equal(t, map[string]any{
+			"type":           "agentSendAsset",
+			"destination":    goldenMixed,
+			"sourceDex":      "",
+			"destinationDex": "spot",
+			"token":          goldenToken,
+			"amount":         "1.5",
+			"fromSubAccount": goldenOther,
+			"nonce":          bodies[0]["nonce"],
+		}, bodies[0]["action"])
 	})
 }

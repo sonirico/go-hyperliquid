@@ -14,7 +14,8 @@ func TestLiveWsPost(t *testing.T) {
 	t.Run("posts an allMids info request", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		client := NewWebsocketClient(MainnetAPIURL)
+		client, err := NewWebsocketClient(MainnetAPIURL)
+		require.NoError(t, err)
 		require.NoError(t, client.Connect(ctx))
 		defer func() { require.NoError(t, client.Close()) }()
 

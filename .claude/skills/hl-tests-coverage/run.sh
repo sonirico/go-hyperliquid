@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# run.sh - driver for the hl-tests-coverage skill
+# Usage:
+#   run.sh --check    run the unit tests with coverage and list the untested public surface; prints the report path
+# Exit codes: 0=no findings  1=findings listed in the report  2=script error  3=the unit tests fail (log path printed)
+
+set -uo pipefail
+
+die() { echo "==> ERROR: $*" >&2; exit 2; }
+log() { echo "==> $*" >&2; }
+
+SKILL_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository"
+PROJECT=$(basename "$ROOT")
+BRANCH_SLUG=$(git -C "$ROOT" branch --show-current | sed 's|/|-|g')
+STEM="/tmp/${PROJECT}-hl-tests-coverage-${BRANCH_SLUG:-detached}"
+REPORT="${STEM}.txt"
+
+case "${1:-}" in
+
+--check)
+  command -v python3 >/dev/null || die "python3 not found"
+  command -v go >/dev/null || die "go not found"
+  log "running the unit tests of $ROOT with coverage"
+  if ! (cd "$ROOT" && go test -count=1 -coverprofile="${STEM}.cover" . > "${STEM}.log" 2>&1); then
+    echo "${STEM}.log"
+    exit 3
+  fi
+  python3 -I "$SKILL_DIR/checks.py" "$ROOT" "${STEM}.cover" > "$REPORT"
+  status=$?
+  [ "$status" -le 1 ] || die "the checks did not run to the end"
+  echo "$REPORT"
+  exit "$status"
+  ;;
+
+*)
+  echo "usage: run.sh --check" >&2
+  exit 1
+  ;;
+
+esac

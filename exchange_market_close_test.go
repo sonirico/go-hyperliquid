@@ -128,11 +128,12 @@ func TestMarketClose_ReadsThePositionOfTheAccountItTrades(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server, recorded := newMarketCloseTestServer(t, positions)
-			exchange := NewExchange(
+			exchange, err := NewExchange(
 				context.Background(), key, server.URL, nil, tt.vault, tt.account, nil, nil,
 			)
+			require.NoError(t, err)
 
-			_, err := exchange.MarketClose(context.Background(), "BTC", nil, nil, 0.05, nil, nil)
+			_, err = exchange.MarketClose(context.Background(), "BTC", nil, nil, 0.05, nil, nil)
 			require.NoError(t, err)
 
 			users, orders := recorded()
@@ -150,4 +151,49 @@ func lowerAll(values []string) []string {
 		out[i] = strings.ToLower(v)
 	}
 	return out
+}
+
+func TestMarketOpen(t *testing.T) {
+	type testCase struct {
+		name  string
+		isBuy bool
+	}
+
+	testCases := []testCase{
+		{name: "buys at the mid plus the slippage", isBuy: true},
+		{name: "sells at the mid minus the slippage", isBuy: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			server, recorded := newMarketCloseTestServer(t, nil)
+			exchange, err := NewExchange(
+				context.Background(),
+				newTestGoldenKey(t, goldenKey),
+				server.URL,
+				nil,
+				"",
+				"",
+				nil,
+				nil,
+			)
+			require.NoError(t, err)
+
+			status, err := exchange.MarketOpen(
+				context.Background(),
+				"BTC",
+				tc.isBuy,
+				0.5,
+				nil,
+				0.05,
+				nil,
+				nil,
+			)
+
+			require.NoError(t, err)
+			require.NotNil(t, status.Filled)
+			_, orders := recorded()
+			require.Equal(t, []marketCloseOrder{{IsBuy: tc.isBuy, Size: "0.5"}}, orders)
+		})
+	}
 }

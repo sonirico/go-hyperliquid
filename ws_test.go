@@ -22,24 +22,40 @@ import (
 )
 
 func TestNewWebsocketClient(t *testing.T) {
-	require.PanicsWithValue(t,
-		"baseURL must have a scheme set, either wss or ws",
-		func() { _ = NewWebsocketClient("foobar.com") },
-	)
+	type testCase struct {
+		name    string
+		baseURL string
+		wantErr string
+	}
 
-	require.NotPanics(t,
-		func() { _ = NewWebsocketClient(MainnetAPIURL) },
-		"Mainnet should always work",
-	)
+	testCases := []testCase{
+		{
+			name:    "rejects a URL without a scheme",
+			baseURL: "foobar.com",
+			wantErr: "baseURL must have a scheme set, either wss or ws",
+		},
+		{name: "rejects a URL that does not parse", baseURL: "http://[::1", wantErr: "invalid URL"},
+		{name: "accepts mainnet", baseURL: MainnetAPIURL},
+		{name: "defaults an empty URL to mainnet", baseURL: ""},
+	}
 
-	require.NotPanics(t,
-		func() { _ = NewWebsocketClient("") },
-		"empty URL should default to Mainnet",
-	)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			client, err := NewWebsocketClient(tc.baseURL)
+
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.NotNil(t, client)
+		})
+	}
 }
 
 func TestWsOptReadTimeout(t *testing.T) {
-	client := NewWebsocketClient(MainnetAPIURL, WsOptReadTimeout(42*time.Second))
+	client, err := NewWebsocketClient(MainnetAPIURL, WsOptReadTimeout(42*time.Second))
+	require.NoError(t, err)
 	require.Equal(t, 42*time.Second, client.readTimeout)
 }
 
@@ -73,7 +89,8 @@ func TestReadPumpReconnectsOnTimeout(t *testing.T) {
 	defer cancel()
 
 	// 200 ms timeout gives us several reconnect cycles within the 3 s context.
-	client := NewWebsocketClient(server.URL, WsOptReadTimeout(200*time.Millisecond))
+	client, err := NewWebsocketClient(server.URL, WsOptReadTimeout(200*time.Millisecond))
+	require.NoError(t, err)
 	require.NoError(t, client.Connect(ctx))
 
 	// Allow enough wall-clock time for multiple timeout → reconnect cycles.
@@ -141,7 +158,8 @@ func TestReadPumpReconnectsOnConnectionLoss(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 
-			client := NewWebsocketClient(server.URL)
+			client, err := NewWebsocketClient(server.URL)
+			require.NoError(t, err)
 			client.reconnectWait = 10 * time.Millisecond
 			require.NoError(t, client.Connect(ctx))
 			defer func() { require.NoError(t, client.Close()) }()
@@ -203,7 +221,8 @@ func TestReconnectKeepsOnePingPump(t *testing.T) {
 	require.Eventually(t, func() bool { return countPingPumps() == 0 },
 		time.Second, 10*time.Millisecond)
 
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	client.reconnectWait = 10 * time.Millisecond
 	require.NoError(t, client.Connect(ctx))
 	defer func() { require.NoError(t, client.Close()) }()
@@ -243,7 +262,8 @@ func TestCloseDoesNotReconnect(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	client.reconnectWait = 10 * time.Millisecond
 	require.NoError(t, client.Connect(ctx))
 	require.NoError(t, client.Close())
@@ -299,7 +319,8 @@ func TestReconnectBackoffResetsAfterSuccess(t *testing.T) {
 	defer cancel()
 
 	const initialWait = 50 * time.Millisecond
-	client := NewWebsocketClient(server.URL, WsOptReadTimeout(100*time.Millisecond))
+	client, err := NewWebsocketClient(server.URL, WsOptReadTimeout(100*time.Millisecond))
+	require.NoError(t, err)
 	client.reconnectWait = initialWait
 	require.NoError(t, client.Connect(ctx))
 	defer func() { require.NoError(t, client.Close()) }()
@@ -347,9 +368,10 @@ func TestServerErrorChannel(t *testing.T) {
 	defer server.Close()
 
 	errCh := make(chan error, 1)
-	client := NewWebsocketClient(server.URL, WsOptErrorHandler(func(err error) {
+	client, err := NewWebsocketClient(server.URL, WsOptErrorHandler(func(err error) {
 		errCh <- err
 	}))
+	require.NoError(t, err)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -368,13 +390,18 @@ func TestServerErrorChannel(t *testing.T) {
 }
 
 func TestServerErrorChannelWithoutHandler(t *testing.T) {
-	client := NewWebsocketClient(MainnetAPIURL)
-	err := client.dispatch(wsMessage{Channel: ChannelError, Data: []byte(`"boom"`)})
+	client, err := NewWebsocketClient(MainnetAPIURL)
+	require.NoError(t, err)
+	err = client.dispatch(wsMessage{Channel: ChannelError, Data: []byte(`"boom"`)})
 	require.NoError(t, err, "error channel should have a dispatcher")
 
 	// Non-string payloads are passed through as raw JSON.
 	var got error
-	client = NewWebsocketClient(MainnetAPIURL, WsOptErrorHandler(func(err error) { got = err }))
+	client, err = NewWebsocketClient(
+		MainnetAPIURL,
+		WsOptErrorHandler(func(err error) { got = err }),
+	)
+	require.NoError(t, err)
 	require.NoError(
 		t,
 		client.dispatch(wsMessage{Channel: ChannelError, Data: []byte(`{"code":1}`)}),
@@ -385,6 +412,12 @@ func TestServerErrorChannelWithoutHandler(t *testing.T) {
 func TestWsMessage_AllMids(t *testing.T) {
 	t.Run("covers every key of the message data", func(t *testing.T) {
 		raw := newTestWsFixtureData(t, "ws_allMids")
+
+		assertKeysCovered(t, raw, &AllMids{})
+	})
+
+	t.Run("covers every key of a builder dex message", func(t *testing.T) {
+		raw := newTestWsFixtureData(t, "ws_allMids_dex")
 
 		assertKeysCovered(t, raw, &AllMids{})
 	})
@@ -674,7 +707,8 @@ func newTestWsSubscribe(t *testing.T, fixture []byte) testWsSubscribe {
 
 	ctx, cancel := context.WithTimeout(context.Background(), testWsWait)
 	t.Cleanup(cancel)
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	require.NoError(t, client.Connect(ctx))
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 
@@ -976,6 +1010,20 @@ func TestL2Subscription(t *testing.T) {
 		require.NotNil(t, msg.S)
 		require.Equal(t, "BTC", msg.S.Coin)
 	})
+
+	t.Run("delivers a diff to the subscriber of its coin", func(t *testing.T) {
+		f := newTestWsSubscribe(t, []byte(
+			`{"channel":"l2","data":{"u":{"c":"BTC","t":1,"l":[[{"p":"10","s":"2"}],[]],"r":[[],[0]]}}}`,
+		))
+		got, callback := newTestWsCallback[WsL2]()
+
+		_, err := f.client.L2(L2SubscriptionParams{Coin: "BTC", NSigFigs: 5}, callback)
+		require.NoError(t, err)
+
+		msg := requireTestWsMessage(t, got)
+		require.NotNil(t, msg.U)
+		require.Equal(t, "BTC", msg.U.Coin)
+	})
 }
 
 func TestPacSubscription(t *testing.T) {
@@ -1057,7 +1105,8 @@ func newTestWsPostClient(
 
 	ctx, cancel := context.WithTimeout(context.Background(), testWsWait)
 	t.Cleanup(cancel)
-	client := NewWebsocketClient(server.URL)
+	client, err := NewWebsocketClient(server.URL)
+	require.NoError(t, err)
 	require.NoError(t, client.Connect(ctx))
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 
@@ -1319,6 +1368,47 @@ func TestOpenOrdersSubscription(t *testing.T) {
 		msg := requireTestWsMessage(t, got)
 		require.Equal(t, dex, msg.Dex)
 	})
+
+	t.Run("delivers the message of the default dex given as an empty string", func(t *testing.T) {
+		dex := ""
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_openOrders"))
+		got := make(chan OpenOrders, 1)
+
+		_, err := f.client.OpenOrders(
+			OpenOrdersSubscriptionParams{User: user, Dex: &dex},
+			func(msg OpenOrders, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		require.Equal(t, user, requireTestWsMessage(t, got).User)
+	})
+
+	t.Run("delivers the message when the user is given in mixed case", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_openOrders"))
+		got := make(chan OpenOrders, 1)
+
+		_, err := f.client.OpenOrders(
+			OpenOrdersSubscriptionParams{User: testWsMixedCase(user)},
+			func(msg OpenOrders, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		require.Equal(t, user, requireTestWsMessage(t, got).User)
+	})
+}
+
+// testWsMixedCase returns the address with its hex digits in upper case, as a checksummed
+// address has some of them. The server answers with the lower case form.
+func testWsMixedCase(address string) string {
+	return "0x" + strings.ToUpper(strings.TrimPrefix(address, "0x"))
 }
 
 func TestTwapStatesSubscription(t *testing.T) {
@@ -1380,5 +1470,203 @@ func TestWebData3Subscription(t *testing.T) {
 
 		msg := requireTestWsMessage(t, got)
 		require.Equal(t, testWsUser, msg.UserState.User)
+	})
+}
+
+func TestAllMidsSubscription(t *testing.T) {
+	t.Run("sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_allMids"))
+		got := make(chan AllMids, 1)
+
+		_, err := f.client.AllMids(AllMidsSubscriptionParams{}, func(msg AllMids, err error) {
+			if err == nil {
+				got <- msg
+			}
+		})
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"allMids"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Mids)
+	})
+
+	t.Run("delivers a builder dex message only to the subscriber of that dex", func(t *testing.T) {
+		dex := "xyz"
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_allMids_dex"))
+		got := make(chan AllMids, 2)
+		wrong := make(chan AllMids, 2)
+
+		_, err := f.client.AllMids(AllMidsSubscriptionParams{}, func(msg AllMids, err error) {
+			if err == nil {
+				wrong <- msg
+			}
+		})
+		require.NoError(t, err)
+		_, err = f.client.AllMids(
+			AllMidsSubscriptionParams{Dex: &dex},
+			func(msg AllMids, err error) {
+				if err == nil {
+					got <- msg
+				}
+			},
+		)
+		require.NoError(t, err)
+
+		require.Equal(t, dex, requireTestWsMessage(t, got).Dex)
+		require.Empty(t, wrong)
+	})
+}
+
+// newTestWsCallback returns a subscription callback and the channel it sends each message to.
+func newTestWsCallback[T any]() (chan T, func(T, error)) {
+	got := make(chan T, 1)
+	return got, func(msg T, err error) {
+		if err == nil {
+			got <- msg
+		}
+	}
+}
+
+func TestMarketDataSubscriptions(t *testing.T) {
+	t.Run("allDexsAssetCtxs sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_allDexsAssetCtxs"))
+		got, callback := newTestWsCallback[WsAllDexsAssetCtxs]()
+
+		_, err := f.client.AllDexsAssetCtxs(callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"allDexsAssetCtxs"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Ctxs)
+	})
+
+	t.Run("fastAssetCtxs sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_fastAssetCtxs"))
+		got, callback := newTestWsCallback[WsFastAssetCtxs]()
+
+		_, err := f.client.FastAssetCtxs(callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"fastAssetCtxs"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got))
+	})
+
+	t.Run("bbo sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_bbo"))
+		got, callback := newTestWsCallback[Bbo]()
+
+		_, err := f.client.Bbo(BboSubscriptionParams{Coin: "BTC"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"bbo","coin":"BTC"}`)
+		require.Equal(t, "BTC", requireTestWsMessage(t, got).Coin)
+	})
+
+	t.Run("candle sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_candle"))
+		got, callback := newTestWsCallback[Candle]()
+
+		_, err := f.client.Candles(CandlesSubscriptionParams{Coin: "BTC", Interval: "1m"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"candle","coin":"BTC","interval":"1m"}`)
+		require.Equal(t, "BTC", requireTestWsMessage(t, got).Symbol)
+	})
+
+	t.Run("l2Book sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_l2Book"))
+		got, callback := newTestWsCallback[L2Book]()
+
+		_, err := f.client.L2Book(L2BookSubscriptionParams{Coin: "BTC"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"l2Book","coin":"BTC"}`)
+		require.Equal(t, "BTC", requireTestWsMessage(t, got).Coin)
+	})
+
+	t.Run("trades sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_trades"))
+		got, callback := newTestWsCallback[[]Trade]()
+
+		_, err := f.client.Trades(TradesSubscriptionParams{Coin: "BTC"}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"trades","coin":"BTC"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got))
+	})
+}
+
+func TestUserSubscriptions(t *testing.T) {
+	t.Run("clearinghouseState sends the payload and delivers the fixture", func(t *testing.T) {
+		const user = "0x010461c14e146ac35fe42271bdc1134ee31c703a"
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_clearinghouseState"))
+		got, callback := newTestWsCallback[ClearinghouseState]()
+
+		_, err := f.client.ClearinghouseState(
+			ClearinghouseStateSubscriptionParams{User: user},
+			callback,
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"clearinghouseState","user":"`+user+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).MarginSummary.AccountValue)
+	})
+
+	t.Run("userFills sends the payload and delivers the fixture", func(t *testing.T) {
+		const user = "0xb19e5191b3a97657807c704d58e2ffd33aa4ccdf"
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_userFills"))
+		got, callback := newTestWsCallback[WsOrderFills]()
+
+		_, err := f.client.OrderFills(OrderFillsSubscriptionParams{User: user}, callback)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"userFills","user":"`+user+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Fills)
+	})
+
+	t.Run("orderUpdates sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_orderUpdates"))
+		got, callback := newTestWsCallback[[]WsOrder]()
+
+		_, err := f.client.OrderUpdates(
+			OrderUpdatesSubscriptionParams{User: testWsVaultUser},
+			callback,
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"orderUpdates","user":"`+testWsVaultUser+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got))
+	})
+
+	t.Run("notification sends the payload and delivers the fixture", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_notification_docs"))
+		got, callback := newTestWsCallback[Notification]()
+
+		_, err := f.client.Notification(
+			NotificationSubscriptionParams{User: testWsVaultUser},
+			callback,
+		)
+		require.NoError(t, err)
+
+		f.requireSubscription(t, `{"type":"notification","user":"`+testWsVaultUser+`"}`)
+		require.NotEmpty(t, requireTestWsMessage(t, got).Notification)
+	})
+}
+
+func TestCloseWithoutConnection(t *testing.T) {
+	t.Run("returns when a subscription was made before connecting", func(t *testing.T) {
+		client, err := NewWebsocketClient(MainnetAPIURL)
+		require.NoError(t, err)
+		_, callback := newTestWsCallback[AllMids]()
+		_, err = client.AllMids(AllMidsSubscriptionParams{}, callback)
+		require.NoError(t, err)
+		closed := make(chan error, 1)
+
+		go func() { closed <- client.Close() }()
+
+		select {
+		case err := <-closed:
+			require.NoError(t, err)
+		case <-time.After(testWsWait):
+			t.Fatal("Close did not return")
+		}
 	})
 }

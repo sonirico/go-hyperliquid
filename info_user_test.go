@@ -28,7 +28,9 @@ func newInfoTestServer(t *testing.T, response string) (*Info, *map[string]any) {
 	t.Cleanup(server.Close)
 
 	// Pass empty metadata so NewInfo doesn't query meta and spotMeta first.
-	return NewInfo(context.TODO(), server.URL, true, &Meta{}, &SpotMeta{}, nil), &got
+	info, err := NewInfo(context.TODO(), server.URL, true, &Meta{}, &SpotMeta{}, nil)
+	require.NoError(t, err)
+	return info, &got
 }
 
 func TestUserRateLimit(t *testing.T) {

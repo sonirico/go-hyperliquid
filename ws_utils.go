@@ -8,12 +8,24 @@ import (
 	"fmt"
 	"io"
 	"strings"
-
-	"github.com/sonirico/vago/fp"
 )
 
 func key(args ...string) string {
 	return strings.Join(args, ":")
+}
+
+// keyUser lower-cases the address: the server answers with the lower case form whatever the
+// case of the subscription.
+func keyUser(channel, user string, rest ...string) string {
+	return key(append([]string{channel, strings.ToLower(user)}, rest...)...)
+}
+
+// keyUserDex leaves the default dex, given as "", out of the key.
+func keyUserDex(channel, user, dex string) string {
+	if dex == "" {
+		return keyUser(channel, user)
+	}
+	return keyUser(channel, user, dex)
 }
 
 func keyTrades(coin string) string {
@@ -40,65 +52,59 @@ func keyL2Book(coin string) string {
 	return key(ChannelL2Book, coin)
 }
 
-func keyAllMids(_ fp.Option[string]) string {
-	// Unfortunately, "dex" parameter is not returned neither in subscription ACK nor in the
-	// allMids message, no we are rendered unable to distinguish between different DEXes from
-	// subscriber's standpoint.
-	// if dex.IsNone() {
-	// 	return key(ChannelAllMids)
-	// }
-	// return key(ChannelAllMids, dex.UnwrapUnsafe())
-	return key(ChannelAllMids)
+func keyAllMids(dex string) string {
+	// The messages of the default dex carry no dex.
+	if dex == "" {
+		return key(ChannelAllMids)
+	}
+	return key(ChannelAllMids, dex)
 }
 
-func keyNotification(_ string) string {
-	// Notification messages are user-specific but don't contain user info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
+// The notification, orderUpdates and user messages do not carry the user, so two subscriptions
+// of one channel on the same client share their callbacks.
+
+func keyNotification() string {
 	return key(ChannelNotification)
 }
 
-func keyOrderUpdates(_ string) string {
-	// Order updates are user-specific but don't contain user info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
+func keyOrderUpdates() string {
 	return key(ChannelOrderUpdates)
 }
 
 func keyUserFills(user string) string {
-	return key(ChannelUserFills, user)
+	return keyUser(ChannelUserFills, user)
 }
 
-func keyUserEvents(_ string) string {
-	// User events are user-specific but don't contain user info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
+func keyUserEvents() string {
 	return key(ChannelUser)
 }
 
 func keyUserFundings(user string) string {
-	return key(ChannelUserFundings, user)
+	return keyUser(ChannelUserFundings, user)
 }
 
 func keyUserNonFundingLedgerUpdates(user string) string {
-	return key(ChannelUserNonFundingLedgerUpdates, user)
+	return keyUser(ChannelUserNonFundingLedgerUpdates, user)
 }
 
 func keyActiveAssetData(user string, coin string) string {
-	return key(ChannelActiveAssetData, user, coin)
+	return keyUser(ChannelActiveAssetData, user, coin)
 }
 
 func keyUserTwapSliceFills(user string) string {
-	return key(ChannelUserTwapSliceFills, user)
+	return keyUser(ChannelUserTwapSliceFills, user)
 }
 
 func keyUserTwapHistory(user string) string {
-	return key(ChannelUserTwapHistory, user)
+	return keyUser(ChannelUserTwapHistory, user)
 }
 
 func keySpotState(user string) string {
-	return key(ChannelSpotState, user)
+	return keyUser(ChannelSpotState, user)
 }
 
 func keyAllDexsClearinghouseState(user string) string {
-	return key(ChannelAllDexsClearinghouseState, user)
+	return keyUser(ChannelAllDexsClearinghouseState, user)
 }
 
 func keyOutcomeMetaUpdates() string {
@@ -146,32 +152,20 @@ func keyBbo(coin string) string {
 	return key(ChannelBbo, coin)
 }
 
-func keyClearinghouseState(user string, dex fp.Option[string]) string {
-	if dex.IsNone() {
-		return key(ChannelClearinghouseState, user)
-	}
-	return key(ChannelClearinghouseState, user, dex.UnwrapUnsafe())
+func keyClearinghouseState(user, dex string) string {
+	return keyUserDex(ChannelClearinghouseState, user, dex)
 }
 
-func keyOpenOrders(user string, dex fp.Option[string]) string {
-	if dex.IsNone() {
-		return key(ChannelOpenOrders, user)
-	}
-	return key(ChannelOpenOrders, user, dex.UnwrapUnsafe())
+func keyOpenOrders(user, dex string) string {
+	return keyUserDex(ChannelOpenOrders, user, dex)
 }
 
-func keyTwapStates(user string, dex fp.Option[string]) string {
-	if dex.IsNone() {
-		return key(ChannelTwapStates, user)
-	}
-	return key(ChannelTwapStates, user, dex.UnwrapUnsafe())
+func keyTwapStates(user, dex string) string {
+	return keyUserDex(ChannelTwapStates, user, dex)
 }
 
-func keyWebData3(user string, dex fp.Option[string]) string {
-	if dex.IsNone() {
-		return key(ChannelWebData3, user)
-	}
-	return key(ChannelWebData3, user, dex.UnwrapUnsafe())
+func keyWebData3(user string) string {
+	return keyUser(ChannelWebData3, user)
 }
 
 func keyAssetCtxs(dex string) string {
@@ -183,5 +177,5 @@ func keySpotAssetCtxs() string {
 }
 
 func keyUserHistoricalOrders(user string) string {
-	return key(ChannelUserHistoricalOrders, user)
+	return keyUser(ChannelUserHistoricalOrders, user)
 }

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"net/url"
 	"strconv"
@@ -79,16 +78,11 @@ type WebsocketClient struct {
 var upstreamHosts map[string]struct{}
 
 func init() {
-	mustHost := func(s string) string {
-		u, err := url.Parse(s)
-		if err != nil {
-			panic(fmt.Sprintf("invalid upstream URL %q: %v", s, err))
+	upstreamHosts = make(map[string]struct{})
+	for _, s := range []string{MainnetAPIURL, TestnetAPIURL} {
+		if u, err := url.Parse(s); err == nil {
+			upstreamHosts[strings.ToLower(u.Hostname())] = struct{}{}
 		}
-		return strings.ToLower(u.Hostname())
-	}
-	upstreamHosts = map[string]struct{}{
-		mustHost(MainnetAPIURL): {},
-		mustHost(TestnetAPIURL): {},
 	}
 }
 
@@ -97,13 +91,13 @@ func isUpstream(u *url.URL) bool {
 	return ok
 }
 
-func NewWebsocketClient(baseURL string, opts ...WsOpt) *WebsocketClient {
+func NewWebsocketClient(baseURL string, opts ...WsOpt) (*WebsocketClient, error) {
 	if baseURL == "" {
 		baseURL = MainnetAPIURL
 	}
 	parsedURL, err := url.Parse(baseURL)
 	if err != nil {
-		log.Fatalf("invalid URL: %v", err)
+		return nil, fmt.Errorf("invalid URL: %w", err)
 	}
 
 	// the current usage expects a full address (https://api.hyp..) to keep compatibility check if
@@ -119,8 +113,7 @@ func NewWebsocketClient(baseURL string, opts ...WsOpt) *WebsocketClient {
 		case "http":
 			parsedURL.Scheme = "ws"
 		case "":
-			// baseURL has no scheme set, odd
-			panic("baseURL must have a scheme set, either wss or ws")
+			return nil, errors.New("baseURL must have a scheme set, either wss or ws")
 		}
 	}
 
@@ -208,7 +201,7 @@ func NewWebsocketClient(baseURL string, opts ...WsOpt) *WebsocketClient {
 		opt.Apply(cli)
 	}
 
-	return cli
+	return cli, nil
 }
 
 func (w *WebsocketClient) Connect(ctx context.Context) error {
@@ -304,13 +297,15 @@ func (w *WebsocketClient) close() error {
 	close(w.done)
 
 	w.mu.Lock()
-	defer w.mu.Unlock()
-
 	if w.conn != nil {
+		defer w.mu.Unlock()
 		return w.conn.Close()
 	}
+	subscribers := maps.Values(w.subscribers)
+	w.mu.Unlock()
 
-	for _, subscriber := range w.subscribers {
+	// clear takes w.mu to drop each subscriber, so it runs without the lock.
+	for _, subscriber := range subscribers {
 		subscriber.clear()
 	}
 	return nil

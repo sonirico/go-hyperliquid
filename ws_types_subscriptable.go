@@ -1,7 +1,5 @@
 package hyperliquid
 
-import "github.com/sonirico/vago/fp"
-
 type subscriptable interface {
 	Key() string
 }
@@ -41,27 +39,21 @@ func (c L2Book) Key() string {
 }
 
 func (a AllMids) Key() string {
-	return keyAllMids(fp.None[string]())
+	return keyAllMids(a.Dex)
 }
 
 func (n Notification) Key() string {
-	// Notification messages are user-specific but don't contain user info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
-	return ChannelNotification
+	return keyNotification()
 }
 
 func (w WsOrders) Key() string {
-	// WsOrder messages are user-specific but don't contain user info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
-	return ChannelOrderUpdates
+	return keyOrderUpdates()
 }
 
 func (w Bbo) Key() string { return keyBbo(w.Coin) }
 
 func (u UserEvents) Key() string {
-	// UserEvents messages are user-specific but don't contain user info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
-	return ChannelUser
+	return keyUserEvents()
 }
 
 func (m UserFundings) Key() string {
@@ -97,13 +89,13 @@ func (OutcomeMetaUpdates) Key() string {
 }
 
 func (l WsL2) Key() string {
+	var coin string
 	if l.S != nil {
-		return keyL2(l.S.Coin)
+		coin = l.S.Coin
+	} else if l.U != nil {
+		coin = l.U.Coin
 	}
-	if l.U != nil {
-		return keyL2(l.U.Coin)
-	}
-	return keyL2("")
+	return keyL2(coin)
 }
 
 func (WsPac) Key() string {
@@ -118,38 +110,21 @@ func (w WsOrderFills) Key() string {
 	return keyUserFills(w.User)
 }
 
-func (c ClearinghouseState) Key() string {
-	// ClearinghouseState messages are user-specific but don't contain user/dex info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
-	return ChannelClearinghouseState
-}
-
 func (c ClearinghouseStateMessage) Key() string {
-	if c.Dex == "" {
-		return key(ChannelClearinghouseState, c.User)
-	}
-	return key(ChannelClearinghouseState, c.User, c.Dex)
+	return keyClearinghouseState(c.User, c.Dex)
 }
 
 func (o OpenOrders) Key() string {
-	// The message carries the user and the dex of the subscription, the default dex as "".
-	if o.Dex == "" {
-		return key(ChannelOpenOrders, o.User)
-	}
-	return key(ChannelOpenOrders, o.User, o.Dex)
+	return keyOpenOrders(o.User, o.Dex)
 }
 
 func (t TwapStates) Key() string {
-	// The message carries the user and the dex of the subscription, the default dex as "".
-	if t.Dex == "" {
-		return key(ChannelTwapStates, t.User)
-	}
-	return key(ChannelTwapStates, t.User, t.Dex)
+	return keyTwapStates(t.User, t.Dex)
 }
 
 func (w WebData3) Key() string {
 	// The message carries the user in userState and the states of every dex.
-	return key(ChannelWebData3, w.UserState.User)
+	return keyWebData3(w.UserState.User)
 }
 
 func (m WsAssetCtxs) Key() string {

@@ -2,16 +2,20 @@ package hyperliquid
 
 import (
 	"bytes"
+	"context"
 	"encoding/hex"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"math/big"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ethereum/go-ethereum/crypto"
+	"github.com/ethereum/go-ethereum/signer/core/apitypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -644,4 +648,85 @@ func TestNoMapL1Actions(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestECDSASigners(t *testing.T) {
+	pk, err := crypto.HexToECDSA(goldenKey)
+	require.NoError(t, err)
+	ctx := context.Background()
+
+	t.Run("ECDSAL1Signer signs as SignL1Action does", func(t *testing.T) {
+		action := goldenNoop{Type: "noop"}
+		want, err := SignL1Action(pk, action, "", goldenNonce, nil, false)
+		require.NoError(t, err)
+
+		got, err := ECDSAL1Signer(pk).SignL1Action(ctx, action, "", goldenNonce, nil, false)
+
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	})
+
+	t.Run("ECDSAUserSignedSigner signs as SignUserSignedAction does", func(t *testing.T) {
+		types := []apitypes.Type{
+			{Name: "hyperliquidChain", Type: "string"},
+			{Name: "nonce", Type: "uint64"},
+		}
+		const primaryType = "HyperliquidTransaction:ClaimRewards"
+		newAction := func() map[string]any {
+			return map[string]any{"type": "claimRewards", "nonce": big.NewInt(goldenNonce)}
+		}
+		want, err := SignUserSignedAction(pk, newAction(), types, primaryType, false)
+		require.NoError(t, err)
+
+		got, err := ECDSAUserSignedSigner(
+			pk,
+		).SignUserSignedAction(ctx, newAction(), types, primaryType, false)
+
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	})
+
+	t.Run("ECDSAAgentSigner signs as SignAgent does", func(t *testing.T) {
+		want, err := SignAgent(pk, goldenOther, "bot", goldenNonce, false)
+		require.NoError(t, err)
+
+		got, err := ECDSAAgentSigner(pk).SignAgent(ctx, goldenOther, "bot", goldenNonce, false)
+
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	})
+}
+
+func TestSignMultiSigAction(t *testing.T) {
+	t.Run("signs the vector of the Python SDK", func(t *testing.T) {
+		pk, err := crypto.HexToECDSA(goldenKey)
+		require.NoError(t, err)
+		vector := loadTestGoldenFiles(t)["multiSig"]
+		action := MultiSigAction{
+			Type:             "multiSig",
+			SignatureChainId: "0x66eee",
+			Signatures:       []SignatureResult{{R: "0x01", S: "0x02", V: 27}},
+			Payload: MultiSigPayload{
+				MultiSigUser: goldenOther,
+				OuterSigner:  strings.ToLower(crypto.PubkeyToAddress(pk.PublicKey).Hex()),
+				Action:       goldenNoop{Type: "noop"},
+			},
+		}
+
+		got, err := SignMultiSigAction(pk, action, "", goldenNonce, nil, false)
+
+		require.NoError(t, err)
+		require.Equal(t, vector.Signature, got)
+	})
+}
+
+func TestGetTimestampMs(t *testing.T) {
+	t.Run("returns the current time in milliseconds", func(t *testing.T) {
+		before := time.Now().UnixMilli()
+
+		got := GetTimestampMs()
+
+		require.GreaterOrEqual(t, got, before)
+		require.LessOrEqual(t, got, time.Now().UnixMilli())
+	})
 }
