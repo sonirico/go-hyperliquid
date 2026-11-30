@@ -132,21 +132,24 @@ func (c ClearinghouseStateMessage) Key() string {
 }
 
 func (o OpenOrders) Key() string {
-	// OpenOrders messages contain user and dex info, but we use the subscription key for dispatching
-	// The subscription key already includes dex, so we just return a generic key
-	return ChannelOpenOrders
+	// The message carries the user and the dex of the subscription, the default dex as "".
+	if o.Dex == "" {
+		return key(ChannelOpenOrders, o.User)
+	}
+	return key(ChannelOpenOrders, o.User, o.Dex)
 }
 
 func (t TwapStates) Key() string {
-	// TwapStates messages contain user and dex info, but we use the subscription key for dispatching
-	// The subscription key already includes dex, so we just return a generic key
-	return ChannelTwapStates
+	// The message carries the user and the dex of the subscription, the default dex as "".
+	if t.Dex == "" {
+		return key(ChannelTwapStates, t.User)
+	}
+	return key(ChannelTwapStates, t.User, t.Dex)
 }
 
 func (w WebData3) Key() string {
-	// WebData3 messages are user-specific but don't contain user/dex info in the message itself.
-	// The dispatching is handled by the subscription system based on the subscription key.
-	return ChannelWebData3
+	// The message carries the user in userState and the states of every dex.
+	return key(ChannelWebData3, w.UserState.User)
 }
 
 func (m WsAssetCtxs) Key() string {
