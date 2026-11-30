@@ -12,10 +12,6 @@ type remoteL2BookSubscriptionPayload struct {
 	Fast     bool   `json:"fast,omitempty"`
 }
 
-func (p remoteL2BookSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteL2BookSubscriptionPayload) Key() string {
 	// Deliberately exclude NSigFigs, Mantissa and Fast.
 	return keyL2Book(p.Coin)
@@ -24,10 +20,6 @@ func (p remoteL2BookSubscriptionPayload) Key() string {
 type remoteTradesSubscriptionPayload struct {
 	Type string `json:"type"`
 	Coin string `json:"coin"`
-}
-
-func (p remoteTradesSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteTradesSubscriptionPayload) Key() string {
@@ -39,10 +31,6 @@ type remoteActiveAssetCtxSubscriptionPayload struct {
 	Coin string `json:"coin"`
 }
 
-func (p remoteActiveAssetCtxSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteActiveAssetCtxSubscriptionPayload) Key() string {
 	return keyActiveAssetCtx(p.Coin)
 }
@@ -51,20 +39,12 @@ type remoteFastAssetCtxsSubscriptionPayload struct {
 	Type string `json:"type"`
 }
 
-func (p remoteFastAssetCtxsSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteFastAssetCtxsSubscriptionPayload) Key() string {
 	return keyFastAssetCtxs()
 }
 
 type remoteAllDexsAssetCtxsSubscriptionPayload struct {
 	Type string `json:"type"`
-}
-
-func (p remoteAllDexsAssetCtxsSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteAllDexsAssetCtxsSubscriptionPayload) Key() string {
@@ -77,10 +57,6 @@ type remoteCandlesSubscriptionPayload struct {
 	Interval string `json:"interval"`
 }
 
-func (p remoteCandlesSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteCandlesSubscriptionPayload) Key() string {
 	return keyCandles(p.Coin, p.Interval)
 }
@@ -88,10 +64,6 @@ func (p remoteCandlesSubscriptionPayload) Key() string {
 type remoteAllMidsSubscriptionPayload struct {
 	Type string  `json:"type"`
 	Dex  *string `json:"dex,omitempty"`
-}
-
-func (p remoteAllMidsSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteAllMidsSubscriptionPayload) Key() string {
@@ -103,10 +75,6 @@ type remoteNotificationSubscriptionPayload struct {
 	User string `json:"user"`
 }
 
-func (p remoteNotificationSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteNotificationSubscriptionPayload) Key() string {
 	return keyNotification()
 }
@@ -114,10 +82,6 @@ func (p remoteNotificationSubscriptionPayload) Key() string {
 type remoteOrderUpdatesSubscriptionPayload struct {
 	Type string `json:"type"`
 	User string `json:"user"`
-}
-
-func (p remoteOrderUpdatesSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteOrderUpdatesSubscriptionPayload) Key() string {
@@ -129,10 +93,6 @@ type remoteOrderFillsSubscriptionPayload struct {
 	User string `json:"user"`
 }
 
-func (p remoteOrderFillsSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteOrderFillsSubscriptionPayload) Key() string {
 	return keyUserFills(p.User)
 }
@@ -140,10 +100,6 @@ func (p remoteOrderFillsSubscriptionPayload) Key() string {
 type remoteUserEventsSubscriptionPayload struct {
 	Type string `json:"type"`
 	User string `json:"user"`
-}
-
-func (p remoteUserEventsSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteUserEventsSubscriptionPayload) Key() string {
@@ -155,10 +111,6 @@ type remoteUserFundingsSubscriptionPayload struct {
 	User string `json:"user"`
 }
 
-func (p remoteUserFundingsSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteUserFundingsSubscriptionPayload) Key() string {
 	return keyUserFundings(p.User)
 }
@@ -166,10 +118,6 @@ func (p remoteUserFundingsSubscriptionPayload) Key() string {
 type remoteUserNonFundingLedgerUpdatesSubscriptionPayload struct {
 	Type string `json:"type"`
 	User string `json:"user"`
-}
-
-func (p remoteUserNonFundingLedgerUpdatesSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteUserNonFundingLedgerUpdatesSubscriptionPayload) Key() string {
@@ -182,10 +130,6 @@ type remoteActiveAssetDataSubscriptionPayload struct {
 	Coin string `json:"coin"`
 }
 
-func (p remoteActiveAssetDataSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteActiveAssetDataSubscriptionPayload) Key() string {
 	return keyActiveAssetData(p.User, p.Coin)
 }
@@ -193,10 +137,6 @@ func (p remoteActiveAssetDataSubscriptionPayload) Key() string {
 type remoteUserTwapSliceFillsSubscriptionPayload struct {
 	Type string `json:"type"`
 	User string `json:"user"`
-}
-
-func (p remoteUserTwapSliceFillsSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteUserTwapSliceFillsSubscriptionPayload) Key() string {
@@ -208,10 +148,6 @@ type remoteUserTwapHistorySubscriptionPayload struct {
 	User string `json:"user"`
 }
 
-func (p remoteUserTwapHistorySubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteUserTwapHistorySubscriptionPayload) Key() string {
 	return keyUserTwapHistory(p.User)
 }
@@ -219,10 +155,6 @@ func (p remoteUserTwapHistorySubscriptionPayload) Key() string {
 type remoteSpotStateSubscriptionPayload struct {
 	Type string `json:"type"`
 	User string `json:"user"`
-}
-
-func (p remoteSpotStateSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteSpotStateSubscriptionPayload) Key() string {
@@ -234,20 +166,12 @@ type remoteAllDexsClearinghouseStateSubscriptionPayload struct {
 	User string `json:"user"`
 }
 
-func (p remoteAllDexsClearinghouseStateSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteAllDexsClearinghouseStateSubscriptionPayload) Key() string {
 	return keyAllDexsClearinghouseState(p.User)
 }
 
 type remoteOutcomeMetaUpdatesSubscriptionPayload struct {
 	Type string `json:"type"`
-}
-
-func (p remoteOutcomeMetaUpdatesSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteOutcomeMetaUpdatesSubscriptionPayload) Key() string {
@@ -261,10 +185,6 @@ type remoteL2SubscriptionPayload struct {
 	Mantissa int    `json:"m,omitempty"`
 }
 
-func (p remoteL2SubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteL2SubscriptionPayload) Key() string {
 	// Deliberately exclude NSigFigs and Mantissa.
 	return keyL2(p.Coin)
@@ -272,10 +192,6 @@ func (p remoteL2SubscriptionPayload) Key() string {
 
 type remotePacSubscriptionPayload struct {
 	Type string `json:"type"`
-}
-
-func (p remotePacSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remotePacSubscriptionPayload) Key() string {
@@ -286,10 +202,6 @@ type remoteSacSubscriptionPayload struct {
 	Type string `json:"type"`
 }
 
-func (p remoteSacSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteSacSubscriptionPayload) Key() string {
 	return keySac()
 }
@@ -297,10 +209,6 @@ func (p remoteSacSubscriptionPayload) Key() string {
 type remoteBboSubscriptionPayload struct {
 	Type string `json:"type"`
 	Coin string `json:"coin"`
-}
-
-func (p remoteBboSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteBboSubscriptionPayload) Key() string {
@@ -314,10 +222,6 @@ type remoteClearinghouseStateSubscriptionPayload struct {
 	Dex  *string `json:"dex,omitempty"`
 }
 
-func (p remoteClearinghouseStateSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteClearinghouseStateSubscriptionPayload) Key() string {
 	return keyClearinghouseState(p.User, fp.OptionFromPtr(p.Dex).UnwrapOr(""))
 }
@@ -326,10 +230,6 @@ type remoteOpenOrdersSubscriptionPayload struct {
 	Type string  `json:"type"`
 	User string  `json:"user"`
 	Dex  *string `json:"dex,omitempty"`
-}
-
-func (p remoteOpenOrdersSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteOpenOrdersSubscriptionPayload) Key() string {
@@ -342,10 +242,6 @@ type remoteTwapStatesSubscriptionPayload struct {
 	Dex  *string `json:"dex,omitempty"`
 }
 
-func (p remoteTwapStatesSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteTwapStatesSubscriptionPayload) Key() string {
 	return keyTwapStates(p.User, fp.OptionFromPtr(p.Dex).UnwrapOr(""))
 }
@@ -354,10 +250,6 @@ type remoteWebData3SubscriptionPayload struct {
 	Type string  `json:"type"`
 	User string  `json:"user"`
 	Dex  *string `json:"dex,omitempty"`
-}
-
-func (p remoteWebData3SubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteWebData3SubscriptionPayload) Key() string {
@@ -370,20 +262,12 @@ type remoteAssetCtxsSubscriptionPayload struct {
 	Dex  string `json:"dex,omitempty"`
 }
 
-func (p remoteAssetCtxsSubscriptionPayload) Channel() string {
-	return p.Type
-}
-
 func (p remoteAssetCtxsSubscriptionPayload) Key() string {
 	return keyAssetCtxs(p.Dex)
 }
 
 type remoteSpotAssetCtxsSubscriptionPayload struct {
 	Type string `json:"type"`
-}
-
-func (p remoteSpotAssetCtxsSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteSpotAssetCtxsSubscriptionPayload) Key() string {
@@ -393,10 +277,6 @@ func (p remoteSpotAssetCtxsSubscriptionPayload) Key() string {
 type remoteUserHistoricalOrdersSubscriptionPayload struct {
 	Type string `json:"type"`
 	User string `json:"user"`
-}
-
-func (p remoteUserHistoricalOrdersSubscriptionPayload) Channel() string {
-	return p.Type
 }
 
 func (p remoteUserHistoricalOrdersSubscriptionPayload) Key() string {
