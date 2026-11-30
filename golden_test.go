@@ -61,11 +61,13 @@ type goldenSigned struct {
 // before it recovers the signer. Rows without call sign without sending and are
 // not part of the live test.
 type goldenRow struct {
-	name   string
-	skip   string
-	live   string
-	call   func(ctx context.Context, ex *Exchange) error
-	direct func(pk *ecdsa.PrivateKey) (goldenSigned, error)
+	name string
+	skip string
+	live string
+	// mainnet is set for the rows whose vector was signed for mainnet.
+	mainnet bool
+	call    func(ctx context.Context, ex *Exchange) error
+	direct  func(pk *ecdsa.PrivateKey) (goldenSigned, error)
 }
 
 // goldenSigner signs every action with goldenNonce so that the signature is
@@ -187,6 +189,12 @@ func signGoldenAgent(pk *ecdsa.PrivateKey, name *string) (goldenSigned, error) {
 
 type goldenNoop struct {
 	Type string `json:"type" msgpack:"type"`
+}
+
+func signGoldenMainnetNoop(pk *ecdsa.PrivateKey) (goldenSigned, error) {
+	action := goldenNoop{Type: "noop"}
+	sig, err := SignL1Action(pk, action, "", goldenNonce, nil, true)
+	return goldenSigned{action: action, signature: sig}, err
 }
 
 func signGoldenMultiSigL1Payload(pk *ecdsa.PrivateKey) (goldenSigned, error) {
@@ -770,6 +778,7 @@ func goldenRows(userAddress string) []goldenRow {
 			)
 			return err
 		}, live: "Invalid multi-sig outer signer"},
+		{name: "noop_mainnet", direct: signGoldenMainnetNoop, mainnet: true},
 		{name: "multiSig_l1ActionPayload", direct: signGoldenMultiSigL1Payload},
 		{name: "multiSig_userSignedActionPayload", direct: signGoldenMultiSigUserSignedPayload},
 		{name: "borrowLend", call: func(ctx context.Context, ex *Exchange) error {
@@ -972,7 +981,7 @@ func TestGolden(t *testing.T) {
 
 			require.Nil(t, file.VaultAddress)
 			require.Nil(t, file.ExpiresAfter)
-			require.False(t, file.IsMainnet)
+			require.Equal(t, row.mainnet, file.IsMainnet)
 			require.Equal(t, goldenNonce, file.Nonce)
 
 			var action json.RawMessage

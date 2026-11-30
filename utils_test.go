@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRoundToSignificantFigures(t *testing.T) {
@@ -70,4 +71,13 @@ func TestParseFloatStrict(t *testing.T) {
 		// Document the dangerous legacy behavior the strict variant guards against.
 		assert.Equal(t, 0.0, parseFloat(s), "parseFloat silently returns 0 for %q", s)
 	}
+}
+
+func TestFloatToUsdInt_Lossy(t *testing.T) {
+	t.Run("returns an error when the amount has more than six decimals", func(t *testing.T) {
+		got, err := floatToUsdInt(1.0000015)
+
+		require.ErrorContains(t, err, "rounding")
+		require.Zero(t, got)
+	})
 }

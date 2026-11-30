@@ -1,0 +1,26 @@
+{
+  "kind": "l1",
+  "action": {
+    "type": "noop"
+  },
+  "nonce": 1700000000000,
+  "vaultAddress": null,
+  "expiresAfter": null,
+  "isMainnet": true,
+  "primaryType": "Agent",
+  "types": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "connectionId",
+      "type": "bytes32"
+    }
+  ],
+  "signature": {
+    "r": "0xa094d7afdcaffc2e2643f31df05a7594de12880e6558e17021d863c868a06972",
+    "s": "0x2ec74c7efddc03c04b04a660effe31f52ce3cddd2e0b80c68486ec772ca42ce2",
+    "v": 28
+  }
+}

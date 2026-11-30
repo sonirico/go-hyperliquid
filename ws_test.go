@@ -1010,6 +1010,20 @@ func TestL2Subscription(t *testing.T) {
 		require.NotNil(t, msg.S)
 		require.Equal(t, "BTC", msg.S.Coin)
 	})
+
+	t.Run("delivers a diff to the subscriber of its coin", func(t *testing.T) {
+		f := newTestWsSubscribe(t, []byte(
+			`{"channel":"l2","data":{"u":{"c":"BTC","t":1,"l":[[{"p":"10","s":"2"}],[]],"r":[[],[0]]}}}`,
+		))
+		got, callback := newTestWsCallback[WsL2]()
+
+		_, err := f.client.L2(L2SubscriptionParams{Coin: "BTC", NSigFigs: 5}, callback)
+		require.NoError(t, err)
+
+		msg := requireTestWsMessage(t, got)
+		require.NotNil(t, msg.U)
+		require.Equal(t, "BTC", msg.U.Coin)
+	})
 }
 
 func TestPacSubscription(t *testing.T) {

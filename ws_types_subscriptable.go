@@ -89,13 +89,13 @@ func (OutcomeMetaUpdates) Key() string {
 }
 
 func (l WsL2) Key() string {
+	var coin string
 	if l.S != nil {
-		return keyL2(l.S.Coin)
+		coin = l.S.Coin
+	} else if l.U != nil {
+		coin = l.U.Coin
 	}
-	if l.U != nil {
-		return keyL2(l.U.Coin)
-	}
-	return keyL2("")
+	return keyL2(coin)
 }
 
 func (WsPac) Key() string {
