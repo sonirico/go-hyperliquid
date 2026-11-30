@@ -18,6 +18,19 @@ CI runs exactly these targets and fails on any diff after `make fmt` or `make ge
 
 If `go generate` fails because a stale `*_easyjson.go` no longer compiles, delete that generated file and run it again. A struct that holds a generic type (`Tuple2`) needs `//easyjson:skip`.
 
+## Checks to run before a review
+
+Four skills live in `.claude/skills/`. Each one prints a report with one finding per line and exits 1 when it has findings.
+
+```
+.claude/skills/hl-invariants/run.sh --check       # panics in library code, keys built by hand, subscriptions without a delivery test, README blocks that do not vet
+.claude/skills/hl-tests-coverage/run.sh --check   # exported functions no unit test runs, Exchange actions without a golden row
+.claude/skills/hl-tests-quality/run.sh --check    # breaks the code one line at a time and requires a test to fail (slow)
+.claude/skills/hl-pr-intake/run.sh --check <pr>   # state, title prefix, overlap, removed exported declarations; --prove runs the tests without the change
+```
+
+When a new class of bug ships, add a check for it to the matching skill.
+
 ## The two signing schemes
 
 Every exchange action belongs to exactly one.
@@ -70,6 +83,8 @@ Removed server-side and deleted from this repo, do not re-add: `perpDexClassTran
 ## Known traps
 
 - Spot `activeAssetCtx` messages arrive on channel `activeSpotAssetCtx`.
+- A websocket key is built by one `key*` function in `ws_utils.go`, called by both the subscription payload and the message. Never build a key by hand in a `Key()` method: `openOrders`, `twapStates` and `webData3` shipped with callbacks that never ran because the two sides differed.
+- The server lower-cases the user address in every message, so `keyUser` lower-cases it too. `allMids` messages of a builder dex carry `dex`; the ones of the default dex do not. `notification`, `orderUpdates` and `user` messages carry no user.
 - `userToMultiSigSigners` returns an object `{authorizedUsers, threshold}` or null, not a list.
 - `perpAnnotation` returns null for coins of the default dex; use a builder-dex coin to see the fields.
 - `vaultDetails` rejects `"user": ""` with 422; omit the key.
