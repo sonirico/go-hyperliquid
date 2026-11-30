@@ -9,7 +9,7 @@ allowed-tools: Bash(.claude/skills/hl-invariants/run.sh:*), Read(/tmp/*-hl-invar
 
 ## What This Skill Does
 
-Reports every place where the working tree breaks an invariant this repository has already shipped a bug for. Read-only.
+Reports every place where the working tree breaks an invariant this repository has already shipped a bug for. It changes no tracked file.
 
 ## Arguments
 
@@ -32,6 +32,7 @@ Reports every place where the working tree breaks an invariant this repository h
 
 ## Notes
 
-- **IMPORTANT NOTE: This skill changes no file.** NEVER fix a finding as part of running it.
+- **IMPORTANT NOTE: Each run leaves a receipt for the current commit.** A pull request shows it with `scripts/pr-receipt.sh`, see `AGENTS.md`.
+- **IMPORTANT NOTE: This skill changes no tracked file.** NEVER fix a finding as part of running it.
 - **CRITICAL NOTE: Do not self-remediate a `run.sh` failure or read its internals.** React only to the documented exit codes.
 - **CRITICAL NOTE: A finding is NEVER dismissed as already known.** Every line of the report is re-emitted.
