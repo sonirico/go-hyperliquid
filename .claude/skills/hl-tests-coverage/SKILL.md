@@ -9,7 +9,7 @@ allowed-tools: Bash(.claude/skills/hl-tests-coverage/run.sh:*), Read(/tmp/*-hl-t
 
 ## What This Skill Does
 
-Reports every exported function the unit tests never run and every Exchange action without a golden vector. Read-only.
+Reports every exported function the unit tests never run and every Exchange action without a golden vector. It changes no tracked file.
 
 ## Arguments
 
@@ -33,6 +33,7 @@ Reports every exported function the unit tests never run and every Exchange acti
 
 ## Notes
 
-- **IMPORTANT NOTE: This skill changes no file in the repository.** NEVER add a test as part of running it.
+- **IMPORTANT NOTE: Each run leaves a receipt for the current commit.** A pull request shows it with `scripts/pr-receipt.sh`, see `AGENTS.md`.
+- **IMPORTANT NOTE: This skill changes no tracked file.** NEVER add a test as part of running it.
 - **CRITICAL NOTE: Do not self-remediate a `run.sh` failure or read its internals.** React only to the documented exit codes.
 - **CRITICAL NOTE: A covered function is NOT a tested function.** NEVER present an empty report as proof that the tests would catch a bug.

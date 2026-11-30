@@ -18,16 +18,28 @@ CI runs exactly these targets and fails on any diff after `make fmt` or `make ge
 
 If `go generate` fails because a stale `*_easyjson.go` no longer compiles, delete that generated file and run it again. A struct that holds a generic type (`Tuple2`) needs `//easyjson:skip`.
 
-## Checks to run before a review
+## Quality gate, mandatory for every pull request
 
-Four skills live in `.claude/skills/`. Each one prints a report with one finding per line and exits 1 when it has findings.
+`make test` and `make lint` passing is not enough. A pull request is reviewed only when its description carries the receipt of the three skills below, run on its head commit with a clean tree. This holds for people and for agents.
 
 ```
 .claude/skills/hl-invariants/run.sh --check       # panics in library code, keys built by hand, subscriptions without a delivery test, README blocks that do not vet
 .claude/skills/hl-tests-coverage/run.sh --check   # exported functions no unit test runs, Exchange actions without a golden row
-.claude/skills/hl-tests-quality/run.sh --check    # breaks the code one line at a time and requires a test to fail (slow)
-.claude/skills/hl-pr-intake/run.sh --check <pr>   # state, title prefix, overlap, removed exported declarations; --prove runs the tests without the change
+.claude/skills/hl-tests-quality/run.sh --check    # breaks the code one line at a time and requires a test to fail (about ten minutes)
+scripts/pr-receipt.sh                             # prints the receipt block, or says which receipt is missing
 ```
+
+The order of work:
+
+1. Commit everything. A receipt of a tree with uncommitted changes is refused.
+2. Run the three skills. Each prints a report with one finding per line, exits 1 when it has findings, and writes `.claude/receipts/<sha>/<skill>.json`.
+3. Fix every finding with its own commit, then go back to step 1. Never silence a check, delete a test or lower a check to get to zero. If a finding is wrong, fix the check in the skill and say so in the pull request.
+4. Run `scripts/pr-receipt.sh` and paste its output, unchanged, at the end of the pull request description. It prints nothing to paste until the three receipts exist for `HEAD` with zero findings.
+5. After any new commit the receipt is stale: repeat from step 1 and replace the block.
+
+Never write the receipt block by hand. It is produced by the scripts from what they ran.
+
+The reviewer runs `.claude/skills/hl-pr-intake/run.sh --check <pr>`, which reports a description without the receipt of the head commit, and `--prove <pr>`, which runs the tests of the pull request without its change. The receipt is the word of the author: the reviewer runs the skills again on the head commit before merging.
 
 When a new class of bug ships, add a check for it to the matching skill.
 

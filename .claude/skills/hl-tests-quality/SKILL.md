@@ -33,6 +33,7 @@ Reports every deliberate break of the code that the unit tests do not notice, an
 
 ## Notes
 
+- **IMPORTANT NOTE: Each run leaves a receipt for the current commit.** A pull request shows it with `scripts/pr-receipt.sh`, see `AGENTS.md`.
 - **CRITICAL NOTE: NEVER edit a Go file of the repository while step 1 runs.** The run rewrites source files and restores them.
 - **CRITICAL NOTE: Do not self-remediate a `run.sh` failure or read its internals.** React only to the documented exit codes.
 - **IMPORTANT NOTE: This skill adds no test.** NEVER fix a finding as part of running it.

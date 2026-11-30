@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run.sh - driver for the hl-tests-coverage skill
 # Usage:
-#   run.sh --check    run the unit tests with coverage and list the untested public surface; prints the report path
+#   run.sh --check    run the unit tests with coverage and list the untested public surface; writes the receipt of the commit; prints the report path
 # Exit codes: 0=no findings  1=findings listed in the report  2=script error  3=the unit tests fail (log path printed)
 
 set -uo pipefail
@@ -29,6 +29,7 @@ case "${1:-}" in
   python3 -I "$SKILL_DIR/checks.py" "$ROOT" "${STEM}.cover" > "$REPORT"
   status=$?
   [ "$status" -le 1 ] || die "the checks did not run to the end"
+  python3 -I "$SKILL_DIR/receipt.py" "$ROOT" hl-tests-coverage "$REPORT" "$status" || die "the receipt was not written"
   echo "$REPORT"
   exit "$status"
   ;;
