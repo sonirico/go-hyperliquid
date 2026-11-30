@@ -383,17 +383,17 @@ make test    # unit tests, examples excluded
 		</tr>
 		<tr>
             <td align="center">
-                <a href="https://github.com/ivaaaan">
-                    <img src="https://avatars.githubusercontent.com/u/10375456?v=4" width="100;" alt="ivaaaan"/>
-                    <br />
-                    <sub><b>Ivan</b></sub>
-                </a>
-            </td>
-            <td align="center">
                 <a href="https://github.com/takinanton">
                     <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
                     <br />
                     <sub><b>Anton</b></sub>
+                </a>
+            </td>
+            <td align="center">
+                <a href="https://github.com/ivaaaan">
+                    <img src="https://avatars.githubusercontent.com/u/10375456?v=4" width="100;" alt="ivaaaan"/>
+                    <br />
+                    <sub><b>Ivan</b></sub>
                 </a>
             </td>
             <td align="center">
