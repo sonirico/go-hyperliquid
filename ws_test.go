@@ -1636,3 +1636,23 @@ func TestUserSubscriptions(t *testing.T) {
 		require.NotEmpty(t, requireTestWsMessage(t, got).Notification)
 	})
 }
+
+func TestCloseWithoutConnection(t *testing.T) {
+	t.Run("returns when a subscription was made before connecting", func(t *testing.T) {
+		client, err := NewWebsocketClient(MainnetAPIURL)
+		require.NoError(t, err)
+		_, callback := newTestWsCallback[AllMids]()
+		_, err = client.AllMids(AllMidsSubscriptionParams{}, callback)
+		require.NoError(t, err)
+		closed := make(chan error, 1)
+
+		go func() { closed <- client.Close() }()
+
+		select {
+		case err := <-closed:
+			require.NoError(t, err)
+		case <-time.After(testWsWait):
+			t.Fatal("Close did not return")
+		}
+	})
+}

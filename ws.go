@@ -297,13 +297,15 @@ func (w *WebsocketClient) close() error {
 	close(w.done)
 
 	w.mu.Lock()
-	defer w.mu.Unlock()
-
 	if w.conn != nil {
+		defer w.mu.Unlock()
 		return w.conn.Close()
 	}
+	subscribers := maps.Values(w.subscribers)
+	w.mu.Unlock()
 
-	for _, subscriber := range w.subscribers {
+	// clear takes w.mu to drop each subscriber, so it runs without the lock.
+	for _, subscriber := range subscribers {
 		subscriber.clear()
 	}
 	return nil
