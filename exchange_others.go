@@ -420,7 +420,7 @@ func (e *Exchange) SubAccountTransfer(
 
 	action := SubAccountTransferAction{
 		Type:           "subAccountTransfer",
-		SubAccountUser: subAccountUser,
+		SubAccountUser: strings.ToLower(subAccountUser),
 		IsDeposit:      isDeposit,
 		Usd:            usd,
 	}
@@ -464,7 +464,7 @@ func (e *Exchange) VaultUsdTransfer(
 
 	action := VaultUsdTransferAction{
 		Type:         "vaultTransfer",
-		VaultAddress: vaultAddress,
+		VaultAddress: strings.ToLower(vaultAddress),
 		IsDeposit:    isDeposit,
 		Usd:          usd,
 	}
@@ -548,7 +548,7 @@ func (e *Exchange) VaultModify(
 
 	action := VaultModifyAction{
 		Type:                  "vaultModify",
-		VaultAddress:          vaultAddress,
+		VaultAddress:          strings.ToLower(vaultAddress),
 		AllowDeposits:         allowDeposits,
 		AlwaysCloseOnWithdraw: alwaysCloseOnWithdraw,
 	}
@@ -590,7 +590,7 @@ func (e *Exchange) VaultDistribute(
 
 	action := VaultDistributeAction{
 		Type:         "vaultDistribute",
-		VaultAddress: vaultAddress,
+		VaultAddress: strings.ToLower(vaultAddress),
 		Usd:          usd,
 	}
 
@@ -789,7 +789,7 @@ func (e *Exchange) SubAccountSpotTransfer(
 
 	action := SubAccountSpotTransferAction{
 		Type:           "subAccountSpotTransfer",
-		SubAccountUser: subAccountUser,
+		SubAccountUser: strings.ToLower(subAccountUser),
 		IsDeposit:      isDeposit,
 		Token:          token,
 		Amount:         amountWire,
@@ -1349,8 +1349,12 @@ func (e *Exchange) SpotDeployFreezeUser(
 	nonce := e.nextNonce()
 
 	action := SpotDeployAction{
-		Type:       "spotDeploy",
-		FreezeUser: &SpotDeployFreezeUser{Token: token, User: userAddress, Freeze: freeze},
+		Type: "spotDeploy",
+		FreezeUser: &SpotDeployFreezeUser{
+			Token:  token,
+			User:   strings.ToLower(userAddress),
+			Freeze: freeze,
+		},
 	}
 
 	sig, err := e.signL1Action(
@@ -1951,7 +1955,7 @@ func (e *Exchange) PerpDeploySetFeeRecipient(
 ) (*PerpDeployResponse, error) {
 	action := PerpDeploySetFeeRecipientAction{
 		Type:            "perpDeploy",
-		SetFeeRecipient: SetFeeRecipient{Dex: dex, FeeRecipient: feeRecipient},
+		SetFeeRecipient: SetFeeRecipient{Dex: dex, FeeRecipient: strings.ToLower(feeRecipient)},
 	}
 
 	return e.postPerpDeployAction(ctx, action)
@@ -1973,13 +1977,15 @@ func (e *Exchange) PerpDeploySetSubDeployers(
 	dex string,
 	subDeployers []SubDeployer,
 ) (*PerpDeployResponse, error) {
-	if subDeployers == nil {
-		subDeployers = []SubDeployer{}
+	wire := make([]SubDeployer, len(subDeployers))
+	for i, subDeployer := range subDeployers {
+		subDeployer.User = strings.ToLower(subDeployer.User)
+		wire[i] = subDeployer
 	}
 
 	action := PerpDeploySetSubDeployersAction{
 		Type:            "perpDeploy",
-		SetSubDeployers: SetSubDeployers{Dex: dex, SubDeployers: subDeployers},
+		SetSubDeployers: SetSubDeployers{Dex: dex, SubDeployers: wire},
 	}
 
 	return e.postPerpDeployAction(ctx, action)
@@ -2213,7 +2219,7 @@ func (e *Exchange) CValidatorRegister(
 				Description:         description,
 				DelegationsDisabled: delegationsDisabled,
 				CommissionBps:       commissionBps,
-				Signer:              signer,
+				Signer:              strings.ToLower(signer),
 			},
 			Unjailed:   unjailed,
 			InitialWei: initialWei,
@@ -2260,6 +2266,11 @@ func (e *Exchange) CValidatorChangeProfile(
 	signer *string,
 ) (*ValidatorResponse, error) {
 	nonce := e.nextNonce()
+
+	if signer != nil {
+		lowerSigner := strings.ToLower(*signer)
+		signer = &lowerSigner
+	}
 
 	action := CValidatorAction{
 		Type: "CValidatorAction",
