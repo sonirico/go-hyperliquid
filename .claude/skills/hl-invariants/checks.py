@@ -87,6 +87,18 @@ class Checker:
                 if value.strip() != '""' and not re.match(r"key[A-Z]\w*\(", value.strip()):
                     self.flag("ws-key-mismatch", name, line, f"{recv}.Key builds its key by hand, the subscription and the message must call the same key function")
 
+    def check_golden_inputs(self):
+        text = (self.root / "golden_test.go").read_text()
+        m = re.search(r"^func goldenRows\(in goldenInputs\)[^{]*\{\n(.*?)^\}", text, re.M | re.S)
+        if not m:
+            raise RuntimeError("goldenRows(in goldenInputs) not found in golden_test.go")
+        first = text.count("\n", 0, m.start(1)) + 1
+        lines = m.group(1).splitlines()
+        self.examined.append(f"golden-literal-input: {len(lines)} lines of goldenRows")
+        for n, line in enumerate(lines, first):
+            if re.search(r"0x[0-9a-fA-F]{32,}|\bgolden(Other|Token|Cloid)\b", line):
+                self.flag("golden-literal-input", "golden_test.go", n, "a row writes an address, token or cloid itself, take it from goldenInputs so the live test also sends it in upper case")
+
     def check_readme(self):
         blocks = re.findall(r"^```go\n(.*?)^```", (self.root / "README.md").read_text(), re.M | re.S)
         programs = [b for b in blocks if re.search(r"^package main$", b, re.M)]
@@ -119,6 +131,7 @@ def main():
         checker.check_sign_bypass()
         checker.check_ws_delivery_tests()
         checker.check_ws_keys()
+        checker.check_golden_inputs()
         checker.check_readme()
     except (OSError, RuntimeError) as err:
         print(f"check could not run: {err}", file=sys.stderr)

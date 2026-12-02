@@ -278,8 +278,45 @@ func goldenTriggerOrder(tpsl Tpsl, triggerPx float64) CreateOrderRequest {
 	return order
 }
 
-func goldenRows(userAddress string) []goldenRow {
-	cloid := goldenCloid
+// goldenInputs holds every hex value the rows pass to the exchange methods, so
+// that the live test can send the same rows with the hex in upper case.
+type goldenInputs struct {
+	user  string
+	other string
+	token string
+	cloid string
+}
+
+func newTestGoldenInputs(user string) goldenInputs {
+	return goldenInputs{user: user, other: goldenOther, token: goldenToken, cloid: goldenCloid}
+}
+
+// The inputs of the vectors carry no hex letters. These do: the server
+// lower-cases some values before it hashes the action, so a value that the
+// method signs as typed is only caught when its upper case form is sent.
+func newTestGoldenHexCases() map[string]goldenInputs {
+	lower := goldenInputs{
+		user:  "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd",
+		other: "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd",
+		token: goldenToken,
+		cloid: "0x00000000000000000000000000abcdef",
+	}
+	upper := goldenInputs{
+		user:  upperHex(lower.user),
+		other: upperHex(lower.other),
+		token: upperHex(lower.token),
+		cloid: upperHex(lower.cloid),
+	}
+	return map[string]goldenInputs{"lower": lower, "upper": upper}
+}
+
+func upperHex(value string) string {
+	prefix, digits, _ := strings.Cut(value, "0x")
+	return prefix + "0x" + strings.ToUpper(digits)
+}
+
+func goldenRows(in goldenInputs) []goldenRow {
+	cloid := in.cloid
 	oid := int64(123)
 	scheduleTime := int64(4102444800000)
 	oiCap := 1000000
@@ -293,7 +330,7 @@ func goldenRows(userAddress string) []goldenRow {
 	validatorDescription := "desc"
 	disableDelegations := true
 	commissionBps := 500
-	validatorSigner := goldenOther
+	validatorSigner := in.other
 	assetRequest2 := AssetRequest2{
 		Coin: "test:X", SzDecimals: 2, OraclePx: "10.0", MarginTableID: 10, MarginMode: "strictIsolated",
 	}
@@ -313,7 +350,7 @@ func goldenRows(userAddress string) []goldenRow {
 			return err
 		}},
 		{name: "order_cloid_builder", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.Order(ctx, cloidOrder, &BuilderInfo{Builder: goldenOther, Fee: 10})
+			_, err := ex.Order(ctx, cloidOrder, &BuilderInfo{Builder: in.other, Fee: 10})
 			return err
 		}},
 		{name: "order_trigger", call: func(ctx context.Context, ex *Exchange) error {
@@ -361,7 +398,7 @@ func goldenRows(userAddress string) []goldenRow {
 			return err
 		}},
 		{name: "cancel_by_cloid", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.CancelByCloid(ctx, "BTC", goldenCloid)
+			_, err := ex.CancelByCloid(ctx, "BTC", in.cloid)
 			return err
 		}},
 		{name: "bulk_cancel", call: func(ctx context.Context, ex *Exchange) error {
@@ -373,8 +410,8 @@ func goldenRows(userAddress string) []goldenRow {
 		}},
 		{name: "bulk_cancel_by_cloid", call: func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.BulkCancelByCloids(ctx, []CancelOrderRequestByCloid{
-				{Coin: "BTC", Cloid: goldenCloid},
-				{Coin: "ETH", Cloid: goldenCloid},
+				{Coin: "BTC", Cloid: in.cloid},
+				{Coin: "ETH", Cloid: in.cloid},
 			})
 			return err
 		}},
@@ -399,31 +436,31 @@ func goldenRows(userAddress string) []goldenRow {
 			return err
 		}},
 		{name: "sub_account_transfer", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.SubAccountTransfer(ctx, goldenOther, true, 1000000)
+			_, err := ex.SubAccountTransfer(ctx, in.other, true, 1000000)
 			return err
 		}},
 		{name: "sub_account_spot_transfer", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.SubAccountSpotTransfer(ctx, goldenOther, true, goldenToken, 1.5)
+			_, err := ex.SubAccountSpotTransfer(ctx, in.other, true, in.token, 1.5)
 			return err
 		}},
 		{name: "vault_transfer", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.VaultUsdTransfer(ctx, goldenOther, true, 1000000)
+			_, err := ex.VaultUsdTransfer(ctx, in.other, true, 1000000)
 			return err
 		}},
 		{name: "vault_modify", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.VaultModify(ctx, goldenOther, true, false)
+			_, err := ex.VaultModify(ctx, in.other, true, false)
 			return err
 		}},
 		{name: "vault_distribute", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.VaultDistribute(ctx, goldenOther, 1000000)
+			_, err := ex.VaultDistribute(ctx, in.other, 1000000)
 			return err
 		}},
 		{name: "usd_send", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.UsdTransfer(ctx, 1.5, goldenOther)
+			_, err := ex.UsdTransfer(ctx, 1.5, in.other)
 			return err
 		}},
 		{name: "spot_send", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.SpotTransfer(ctx, 1.5, goldenOther, goldenToken)
+			_, err := ex.SpotTransfer(ctx, 1.5, in.other, in.token)
 			return err
 		}},
 		{name: "evm_user_modify", call: func(ctx context.Context, ex *Exchange) error {
@@ -431,11 +468,11 @@ func goldenRows(userAddress string) []goldenRow {
 			return err
 		}},
 		{name: "token_delegate", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.TokenDelegate(ctx, goldenOther, 100000000, false)
+			_, err := ex.TokenDelegate(ctx, in.other, 100000000, false)
 			return err
 		}},
 		{name: "withdraw3", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.WithdrawFromBridge(ctx, 1.5, goldenOther)
+			_, err := ex.WithdrawFromBridge(ctx, 1.5, in.other)
 			return err
 		}},
 		{name: "approve_agent_named", call: func(ctx context.Context, ex *Exchange) error {
@@ -451,11 +488,11 @@ func goldenRows(userAddress string) []goldenRow {
 			return signGoldenAgent(pk, nil)
 		}},
 		{name: "approve_builder_fee", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.ApproveBuilderFee(ctx, goldenOther, "0.001%")
+			_, err := ex.ApproveBuilderFee(ctx, in.other, "0.001%")
 			return err
 		}},
 		{name: "convert_to_multi_sig_user", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.ConvertToMultiSigUser(ctx, []string{goldenOther}, 1)
+			_, err := ex.ConvertToMultiSigUser(ctx, []string{in.other}, 1)
 			return err
 		}},
 		{name: "perp_deploy_register_asset", call: func(ctx context.Context, ex *Exchange) error {
@@ -484,7 +521,7 @@ func goldenRows(userAddress string) []goldenRow {
 		{
 			name: "perp_deploy_set_fee_recipient",
 			call: func(ctx context.Context, ex *Exchange) error {
-				_, err := ex.PerpDeploySetFeeRecipient(ctx, "test", goldenOther)
+				_, err := ex.PerpDeploySetFeeRecipient(ctx, "test", in.other)
 				return err
 			},
 		},
@@ -505,7 +542,7 @@ func goldenRows(userAddress string) []goldenRow {
 				_, err := ex.PerpDeploySetSubDeployers(
 					ctx,
 					"test",
-					[]SubDeployer{{Variant: "setOracle", User: goldenOther, Allowed: true}},
+					[]SubDeployer{{Variant: "setOracle", User: in.other, Allowed: true}},
 				)
 				return err
 			},
@@ -599,11 +636,11 @@ func goldenRows(userAddress string) []goldenRow {
 			},
 		},
 		{name: "user_set_abstraction", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.UserSetAbstraction(ctx, userAddress, "unifiedAccount")
+			_, err := ex.UserSetAbstraction(ctx, in.user, "unifiedAccount")
 			return err
 		}},
 		{name: "send_asset", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.SendAsset(ctx, goldenOther, "", "spot", goldenToken, 1.5)
+			_, err := ex.SendAsset(ctx, in.other, "", "spot", in.token, 1.5)
 			return err
 		}},
 		{name: "reserve_request_weight", call: func(ctx context.Context, ex *Exchange) error {
@@ -629,7 +666,7 @@ func goldenRows(userAddress string) []goldenRow {
 			_, err := ex.SpotDeployUserGenesis(
 				ctx,
 				1,
-				[][2]string{{goldenOther, "100"}},
+				[][2]string{{in.other, "100"}},
 				[]SpotDeployExistingTokenWei{{Token: 0, Wei: "50"}},
 			)
 			return err
@@ -649,7 +686,7 @@ func goldenRows(userAddress string) []goldenRow {
 			},
 		},
 		{name: "spotDeploy_freezeUser", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.SpotDeployFreezeUser(ctx, 1, goldenOther, true)
+			_, err := ex.SpotDeployFreezeUser(ctx, 1, in.other, true)
 			return err
 		}},
 		{
@@ -715,7 +752,7 @@ func goldenRows(userAddress string) []goldenRow {
 				"desc",
 				false,
 				500,
-				goldenOther,
+				in.other,
 				true,
 				100000000,
 			)
@@ -757,10 +794,10 @@ func goldenRows(userAddress string) []goldenRow {
 		{name: "sendToEvmWithData", call: func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.SendToEVMWithData(
 				ctx,
-				goldenToken,
+				in.token,
 				"1.5",
 				"spot",
-				goldenOther,
+				in.other,
 				"hex",
 				1337,
 				100000,
@@ -771,7 +808,7 @@ func goldenRows(userAddress string) []goldenRow {
 		{name: "multiSig", call: func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.MultiSig(
 				ctx,
-				goldenOther,
+				in.other,
 				goldenNoop{Type: "noop"},
 				[]SignatureResult{{R: "0x01", S: "0x02", V: 27}},
 				goldenNonce,
@@ -826,7 +863,7 @@ func goldenRows(userAddress string) []goldenRow {
 			return err
 		}},
 		{name: "agentSendAsset", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.AgentSendAsset(ctx, goldenOther, "", "spot", goldenToken, 1.5)
+			_, err := ex.AgentSendAsset(ctx, in.other, "", "spot", in.token, 1.5)
 			return err
 		}, direct: signGoldenAgentSendAsset},
 		{name: "cDeposit", call: func(ctx context.Context, ex *Exchange) error {
@@ -932,22 +969,22 @@ func goldenRows(userAddress string) []goldenRow {
 			return err
 		}},
 		{name: "subAccountModify", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.SubAccountModify(ctx, goldenOther, "sub2")
+			_, err := ex.SubAccountModify(ctx, in.other, "sub2")
 			return err
 		}},
 		{name: "linkStakingUser", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.LinkStakingUser(ctx, goldenOther, false)
+			_, err := ex.LinkStakingUser(ctx, in.other, false)
 			return err
 		}},
 		{
 			name: "stakingLinkDisableTradingUser",
 			call: func(ctx context.Context, ex *Exchange) error {
-				_, err := ex.StakingLinkDisableTradingUser(ctx, goldenOther)
+				_, err := ex.StakingLinkDisableTradingUser(ctx, in.other)
 				return err
 			},
 		},
 		{name: "userPortfolioMargin", call: func(ctx context.Context, ex *Exchange) error {
-			_, err := ex.UserPortfolioMargin(ctx, goldenOther, true)
+			_, err := ex.UserPortfolioMargin(ctx, in.other, true)
 			return err
 		}},
 	}
@@ -958,7 +995,7 @@ func TestGolden(t *testing.T) {
 	userAddress := strings.ToLower(crypto.PubkeyToAddress(pk.PublicKey).Hex())
 	files := loadTestGoldenFiles(t)
 	rows := make(map[string]goldenRow)
-	for _, row := range goldenRows(userAddress) {
+	for _, row := range goldenRows(newTestGoldenInputs(userAddress)) {
 		rows[row.name] = row
 	}
 
@@ -1043,4 +1080,45 @@ func toGoldenTypes(types []apitypes.Type) []goldenType {
 		out[i] = goldenType{Name: typ.Name, Type: typ.Type}
 	}
 	return out
+}
+
+// The server rebuilds an L1 action with its hex values in lower case and
+// recovers the signer from that, so a method must sign and post the same bytes
+// whatever the case of its inputs. User-signed actions and the token id are
+// hashed as typed: the live test sends those in upper case too and they pass.
+// The rows with direct carry a nonce of their own and differ on every call.
+func TestGoldenHexCase(t *testing.T) {
+	pk := newTestGoldenKey(t, goldenKey)
+	files := loadTestGoldenFiles(t)
+	cases := newTestGoldenHexCases()
+	upperInputs := cases["upper"]
+	upperInputs.token = cases["lower"].token
+	upper := goldenRows(upperInputs)
+
+	for i, row := range goldenRows(cases["lower"]) {
+		if row.call == nil || row.direct != nil || files[row.name].Kind != "l1" {
+			continue
+		}
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			lowerFixture := newTestGoldenFixture(t, pk)
+			upperFixture := newTestGoldenFixture(t, pk)
+
+			lowerErr := row.call(context.Background(), lowerFixture.exchange)
+			upperErr := upper[i].call(context.Background(), upperFixture.exchange)
+
+			require.Equal(t, lowerErr, upperErr)
+			require.NotNil(t, lowerFixture.body, "method did not post")
+			require.JSONEq(
+				t,
+				string(lowerFixture.body["action"]),
+				string(upperFixture.body["action"]),
+			)
+			require.JSONEq(
+				t,
+				string(lowerFixture.body["signature"]),
+				string(upperFixture.body["signature"]),
+			)
+		})
+	}
 }

@@ -23,7 +23,7 @@ If `go generate` fails because a stale `*_easyjson.go` no longer compiles, delet
 `make test` and `make lint` passing is not enough. A pull request is reviewed only when its description carries the receipt of the three skills below, run on its head commit with a clean tree. This holds for people and for agents.
 
 ```
-.claude/skills/hl-invariants/run.sh --check       # panics in library code, keys built by hand, subscriptions without a delivery test, README blocks that do not vet
+.claude/skills/hl-invariants/run.sh --check       # panics in library code, keys built by hand, subscriptions without a delivery test, golden rows with a hex input written by hand, README blocks that do not vet
 .claude/skills/hl-tests-coverage/run.sh --check   # exported functions no unit test runs, Exchange actions without a golden row
 .claude/skills/hl-tests-quality/run.sh --check    # breaks the code one line at a time and requires a test to fail (about ten minutes)
 scripts/pr-receipt.sh                             # prints the receipt block, or says which receipt is missing
@@ -59,6 +59,7 @@ Rules that follow:
 - Amounts in user-signed actions go through `floatToWire`, never `fmt.Sprintf("%.6f")`. USD integers go through `floatToUsdInt` (rounds, errors if lossy).
 - `usdClassTransfer`, `sendAsset` and `agentSendAsset` are posted with `vaultAddress: null` even when a vault is configured.
 - Always sign through `e.signL1Action` / `e.signUserSignedAction` so an injected signer is honoured. Do not call `SignL1Action(e.privateKey, ...)` from a method.
+- The server rebuilds an L1 action with every address and the cloid in lower case, so a method lower-cases them before signing. An upper or checksum case value gives a response naming an address that is not yours. User-signed actions and token ids are hashed as typed. `goldenOther` and `goldenCloid` carry no hex letters and cannot catch this: a golden row takes every address, token and cloid from `goldenInputs`, `TestGoldenHexCase` requires every L1 method to post the same bytes for both cases, and `TestLive` sends every row in lower and in upper case.
 - Tagged-union actions (`spotDeploy`, `perpDeploy`, `CSignerAction`, `CValidatorAction`, `userOutcome`) carry `type` plus exactly one variant key. Some variants have a nil value (`"unjailSelf": null`) that must be encoded, not omitted.
 
 ## How to prove an action is right

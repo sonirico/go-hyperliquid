@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 type CreateOrderRequest struct {
@@ -143,6 +144,10 @@ func newCreateOrderAction(
 		orderWire.Cloid = normalizedCloid
 
 		orderRequests[i] = orderWire
+	}
+
+	if info != nil {
+		info = &BuilderInfo{Builder: strings.ToLower(info.Builder), Fee: info.Fee}
 	}
 
 	res := OrderAction{
