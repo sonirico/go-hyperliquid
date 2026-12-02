@@ -60,28 +60,32 @@ func liveRows() []goldenRow {
 // The key is generated per run and never funded: the testnet rejects the
 // action with an error that names the address recovered from the signature,
 // so finding our own address in the response proves the signature verifies.
+// Every row is sent twice, with its hex inputs in lower and in upper case.
 func TestLive(t *testing.T) {
-	pk, err := crypto.GenerateKey()
-	require.NoError(t, err)
-	address := strings.ToLower(crypto.PubkeyToAddress(pk.PublicKey).Hex())
+	for hexCase, in := range newTestGoldenHexCases() {
+		// A key per case: the rows with a fixed nonce cannot be sent twice.
+		pk, err := crypto.GenerateKey()
+		require.NoError(t, err)
+		address := strings.ToLower(crypto.PubkeyToAddress(pk.PublicKey).Hex())
 
-	for _, row := range append(goldenRows(goldenOther), liveRows()...) {
-		t.Run(row.name, func(t *testing.T) {
-			if row.call == nil {
-				t.Skip("nothing is sent")
-			}
+		for _, row := range append(goldenRows(in), liveRows()...) {
+			t.Run(hexCase+"/"+row.name, func(t *testing.T) {
+				if row.call == nil {
+					t.Skip("nothing is sent")
+				}
 
-			ex, transport := newTestLiveExchange(t, pk)
+				ex, transport := newTestLiveExchange(t, pk)
 
-			callErr := row.call(context.Background(), ex)
-			t.Logf("method result: %v, response: %s", callErr, transport.response)
+				callErr := row.call(context.Background(), ex)
+				t.Logf("method result: %v, response: %s", callErr, transport.response)
 
-			require.NotEmpty(t, transport.response, "nothing was posted")
-			want := address
-			if row.live != "" {
-				want = strings.ToLower(row.live)
-			}
-			require.Contains(t, strings.ToLower(transport.response), want)
-		})
+				require.NotEmpty(t, transport.response, "nothing was posted")
+				want := address
+				if row.live != "" {
+					want = strings.ToLower(row.live)
+				}
+				require.Contains(t, strings.ToLower(transport.response), want)
+			})
+		}
 	}
 }
