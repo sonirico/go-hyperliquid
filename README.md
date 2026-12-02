@@ -355,10 +355,10 @@ make test    # unit tests, examples excluded
                 </a>
             </td>
             <td align="center">
-                <a href="https://github.com/coder-ishan">
-                    <img src="https://avatars.githubusercontent.com/u/59679369?v=4" width="100;" alt="coder-ishan"/>
+                <a href="https://github.com/takinanton">
+                    <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
                     <br />
-                    <sub><b>Ishan Singh</b></sub>
+                    <sub><b>Anton</b></sub>
                 </a>
             </td>
             <td align="center">
@@ -366,6 +366,13 @@ make test    # unit tests, examples excluded
                     <img src="https://avatars.githubusercontent.com/u/138504730?v=4" width="100;" alt="KILLY000"/>
                     <br />
                     <sub><b>Vernon Stokes</b></sub>
+                </a>
+            </td>
+            <td align="center">
+                <a href="https://github.com/coder-ishan">
+                    <img src="https://avatars.githubusercontent.com/u/59679369?v=4" width="100;" alt="coder-ishan"/>
+                    <br />
+                    <sub><b>Ishan Singh</b></sub>
                 </a>
             </td>
             <td align="center">
@@ -382,20 +389,13 @@ make test    # unit tests, examples excluded
                     <sub><b>wvydev</b></sub>
                 </a>
             </td>
+		</tr>
+		<tr>
             <td align="center">
                 <a href="https://github.com/Debuggedd">
                     <img src="https://avatars.githubusercontent.com/u/16706921?v=4" width="100;" alt="Debuggedd"/>
                     <br />
                     <sub><b>Alex</b></sub>
-                </a>
-            </td>
-		</tr>
-		<tr>
-            <td align="center">
-                <a href="https://github.com/takinanton">
-                    <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
-                    <br />
-                    <sub><b>Anton</b></sub>
                 </a>
             </td>
             <td align="center">
