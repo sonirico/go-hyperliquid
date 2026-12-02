@@ -10,6 +10,7 @@ import (
 // Python SDK uses cloid.to_raw() which returns hex WITH 0x prefix.
 // The cloid is serialized in msgpack and JSON with the 0x prefix.
 // This function:
+// - Lower-cases the hex
 // - Adds 0x prefix if not present
 // - Validates it's exactly 32 hex characters (16 bytes) excluding prefix
 // - Returns error if format is invalid
@@ -18,7 +19,9 @@ func normalizeCloid(cloid *string) (*string, error) {
 		return nil, nil
 	}
 
-	cloidValue := *cloid
+	// The server hashes the cloid as lower case hex. An upper case cloid
+	// signs a different hash and the order is rejected for an unknown signer.
+	cloidValue := strings.ToLower(*cloid)
 	// Add 0x prefix if not present
 	if !strings.HasPrefix(cloidValue, "0x") {
 		cloidValue = "0x" + cloidValue
