@@ -34,6 +34,15 @@ func parseFloatStrict(s string) (float64, error) {
 	return f, nil
 }
 
+// dexOfCoin returns the perp dex of a coin: the prefix of a builder dex coin
+// such as "xyz:TSLA", or "" for the default dex and for spot.
+func dexOfCoin(coin string) string {
+	if dex, _, ok := strings.Cut(coin, ":"); ok {
+		return dex
+	}
+	return ""
+}
+
 // abs returns the absolute value of a float64.
 func abs(x float64) float64 {
 	if x < 0 {

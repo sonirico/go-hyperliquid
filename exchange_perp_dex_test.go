@@ -61,7 +61,10 @@ func newPerpDexTestServer(t *testing.T) (*httptest.Server, func() []int) {
 		case "perpDexs":
 			_, _ = io.WriteString(w, `[null,{"name":"xyz","fullName":"XYZ"}]`)
 		case "spotMeta":
-			_, _ = io.WriteString(w, `{"universe":[],"tokens":[]}`)
+			_, _ = io.WriteString(
+				w,
+				`{"universe":[{"name":"@1","tokens":[1,0],"index":1}],"tokens":[{"name":"USDC","szDecimals":8,"index":0},{"name":"HYPE","szDecimals":2,"index":1}]}`,
+			)
 		case "meta":
 			if xyz {
 				_, _ = io.WriteString(
@@ -75,7 +78,8 @@ func newPerpDexTestServer(t *testing.T) (*httptest.Server, func() []int) {
 			if xyz {
 				_, _ = io.WriteString(w, `{"xyz:XYZ100":"25000","xyz:TSLA":"1.23456"}`)
 			} else {
-				_, _ = io.WriteString(w, `{"BTC":"100000","ETH":"4000"}`)
+				// Spot mids come only with the default dex, as on mainnet.
+				_, _ = io.WriteString(w, `{"BTC":"100000","ETH":"4000","@1":"25.5"}`)
 			}
 		case "clearinghouseState":
 			if xyz {
@@ -140,6 +144,29 @@ func TestSlippagePrice_UsesConfiguredPerpDexMids(t *testing.T) {
 	price, err := exchange.SlippagePrice(context.Background(), "xyz:XYZ100", true, 0, nil)
 	require.NoError(t, err)
 	require.Equal(t, 25000.0, price)
+}
+
+func TestSlippagePrice_SpotOnBuilderPerpDexExchange(t *testing.T) {
+	server, _ := newPerpDexTestServer(t)
+
+	exchange, err := NewExchange(
+		context.Background(),
+		nil,
+		server.URL,
+		nil,
+		"",
+		"",
+		nil,
+		nil,
+		ExchangeOptPerpDex("xyz"),
+	)
+	require.NoError(t, err)
+
+	// The spot pair is mapped on this exchange, but its mid is only in the
+	// allMids of the default dex.
+	price, err := exchange.SlippagePrice(context.Background(), "HYPE/USDC", true, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 25.5, price)
 }
 
 func TestSlippagePrice_BuilderPerpUsesPerpDecimals(t *testing.T) {
