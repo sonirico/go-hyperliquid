@@ -132,8 +132,9 @@ func (e *Exchange) SlippagePrice(
 	if px != nil {
 		price = *px
 	} else {
-		// Get midprice
-		mids, err := e.info.AllMids(ctx, e.dex)
+		// Get midprice. Spot mids come only with the default dex, so the dex is
+		// taken from the coin as the Python SDK does, not from the exchange.
+		mids, err := e.info.AllMids(ctx, dexOfCoin(name))
 		if err != nil {
 			return 0, err
 		}

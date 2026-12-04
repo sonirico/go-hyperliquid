@@ -81,3 +81,10 @@ func TestFloatToUsdInt_Lossy(t *testing.T) {
 		require.Zero(t, got)
 	})
 }
+
+func TestDexOfCoin(t *testing.T) {
+	require.Equal(t, "xyz", dexOfCoin("xyz:TSLA"))
+	require.Equal(t, "", dexOfCoin("BTC"))
+	require.Equal(t, "", dexOfCoin("@107"))
+	require.Equal(t, "", dexOfCoin("PURR/USDC"))
+}
