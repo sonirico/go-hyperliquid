@@ -243,7 +243,7 @@ func (e *Exchange) Reserve(ctx context.Context, weight int) (*ReserveRequestWeig
 	}
 
 	// Post to exchange
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, fmt.Errorf("failed to post reserve action: %w", err)
 	}
@@ -300,7 +300,7 @@ func (e *Exchange) SetReferrer(ctx context.Context, code string) (*SetReferrerRe
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -340,7 +340,7 @@ func (e *Exchange) CreateSubAccount(
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -438,7 +438,7 @@ func (e *Exchange) SubAccountTransfer(
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -482,7 +482,7 @@ func (e *Exchange) VaultUsdTransfer(
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -527,7 +527,7 @@ func (e *Exchange) CreateVault(
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -566,7 +566,7 @@ func (e *Exchange) VaultModify(
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -607,7 +607,7 @@ func (e *Exchange) VaultDistribute(
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -754,7 +754,7 @@ func (e *Exchange) UseBigBlocks(ctx context.Context, enable bool) (*ApprovalResp
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
@@ -1222,7 +1222,7 @@ func (e *Exchange) SpotDeployRegisterToken(
 		return nil, err
 	}
 
-	resp, err := e.postAction(ctx, action, sig, nonce, e.vault)
+	resp, err := e.postAction(ctx, action, sig, nonce, "")
 	if err != nil {
 		return nil, err
 	}
