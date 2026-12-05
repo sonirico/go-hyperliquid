@@ -348,13 +348,6 @@ make test    # unit tests, examples excluded
 		</tr>
 		<tr>
             <td align="center">
-                <a href="https://github.com/Saundr21">
-                    <img src="https://avatars.githubusercontent.com/u/144389161?v=4" width="100;" alt="Saundr21"/>
-                    <br />
-                    <sub><b>Saunder</b></sub>
-                </a>
-            </td>
-            <td align="center">
                 <a href="https://github.com/takinanton">
                     <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
                     <br />
@@ -362,10 +355,10 @@ make test    # unit tests, examples excluded
                 </a>
             </td>
             <td align="center">
-                <a href="https://github.com/KILLY000">
-                    <img src="https://avatars.githubusercontent.com/u/138504730?v=4" width="100;" alt="KILLY000"/>
+                <a href="https://github.com/Saundr21">
+                    <img src="https://avatars.githubusercontent.com/u/144389161?v=4" width="100;" alt="Saundr21"/>
                     <br />
-                    <sub><b>Vernon Stokes</b></sub>
+                    <sub><b>Saunder</b></sub>
                 </a>
             </td>
             <td align="center">
@@ -373,6 +366,13 @@ make test    # unit tests, examples excluded
                     <img src="https://avatars.githubusercontent.com/u/59679369?v=4" width="100;" alt="coder-ishan"/>
                     <br />
                     <sub><b>Ishan Singh</b></sub>
+                </a>
+            </td>
+            <td align="center">
+                <a href="https://github.com/KILLY000">
+                    <img src="https://avatars.githubusercontent.com/u/138504730?v=4" width="100;" alt="KILLY000"/>
+                    <br />
+                    <sub><b>Vernon Stokes</b></sub>
                 </a>
             </td>
             <td align="center">
