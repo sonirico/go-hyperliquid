@@ -348,7 +348,7 @@ func TestPostAction_VaultAddress(t *testing.T) {
 		{"SetReferrer", func(ctx context.Context, ex *Exchange) error {
 			_, err := ex.SetReferrer(ctx, "ABC")
 			return err
-		}, goldenOther},
+		}, nil},
 	}
 
 	for _, tc := range testCases {

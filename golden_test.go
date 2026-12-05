@@ -75,6 +75,7 @@ type goldenRow struct {
 type goldenSigner struct {
 	pk          *ecdsa.PrivateKey
 	calls       int
+	vault       string
 	primaryType string
 	types       []apitypes.Type
 }
@@ -92,6 +93,7 @@ func (s *goldenSigner) SignL1Action(
 	isMainnet bool,
 ) (SignatureResult, error) {
 	s.calls++
+	s.vault = vaultAddress
 	return SignL1Action(s.pk, action, vaultAddress, goldenNonce, expiresAfter, isMainnet)
 }
 
@@ -121,6 +123,11 @@ type goldenFixture struct {
 
 func newTestGoldenFixture(t *testing.T, pk *ecdsa.PrivateKey) *goldenFixture {
 	t.Helper()
+	return newTestGoldenVaultFixture(t, pk, "")
+}
+
+func newTestGoldenVaultFixture(t *testing.T, pk *ecdsa.PrivateKey, vault string) *goldenFixture {
+	t.Helper()
 	fixture := &goldenFixture{signer: newGoldenSigner(pk)}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, err := io.ReadAll(r.Body)
@@ -134,7 +141,7 @@ func newTestGoldenFixture(t *testing.T, pk *ecdsa.PrivateKey) *goldenFixture {
 
 	meta := &Meta{Universe: []AssetInfo{{Name: "BTC", SzDecimals: 5}, {Name: "ETH", SzDecimals: 4}}}
 	exchange, err := NewExchange(
-		context.Background(), pk, server.URL, meta, "", "", &SpotMeta{}, nil,
+		context.Background(), pk, server.URL, meta, vault, "", &SpotMeta{}, nil,
 		ExchangeOptL1Signer(fixture.signer),
 		ExchangeOptUserSignedSigner(fixture.signer),
 	)
@@ -1119,6 +1126,38 @@ func TestGoldenHexCase(t *testing.T) {
 				string(lowerFixture.body["signature"]),
 				string(upperFixture.body["signature"]),
 			)
+		})
+	}
+}
+
+// The server hashes an L1 action with the vaultAddress of the body, so with a
+// vault configured a method must post the vault it signed for, or null when it
+// signed for none. Otherwise the server recovers an address that is not ours.
+func TestGoldenVaultPostedAsSigned(t *testing.T) {
+	pk := newTestGoldenKey(t, goldenKey)
+	files := loadTestGoldenFiles(t)
+	userAddress := strings.ToLower(crypto.PubkeyToAddress(pk.PublicKey).Hex())
+
+	for _, row := range goldenRows(newTestGoldenInputs(userAddress)) {
+		if row.call == nil || row.direct != nil || files[row.name].Kind != "l1" {
+			continue
+		}
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			fixture := newTestGoldenVaultFixture(t, pk, goldenOther)
+
+			callErr := row.call(context.Background(), fixture.exchange)
+			t.Logf("method result: %v", callErr)
+			require.NotNil(t, fixture.body, "method did not post")
+
+			var posted *string
+			require.NoError(t, json.Unmarshal(fixture.body["vaultAddress"], &posted))
+			if fixture.signer.vault == "" {
+				require.Nil(t, posted, "signed without a vault but posted one")
+			} else {
+				require.NotNil(t, posted, "signed for a vault but posted none")
+				require.Equal(t, fixture.signer.vault, *posted)
+			}
 		})
 	}
 }
