@@ -170,11 +170,6 @@ func (e *Exchange) Order(
 		return
 	}
 
-	if !resp.Ok {
-		err = fmt.Errorf("failed to create order: %s", resp.Err)
-		return
-	}
-
 	data := resp.Data
 	if len(data.Statuses) == 0 {
 		err = fmt.Errorf("no status for order: %s", resp.Err)
@@ -200,6 +195,11 @@ func (e *Exchange) BulkOrders(
 	}
 
 	if result != nil {
+		// a rejected action answers status err with a message and no statuses
+		if !result.Ok {
+			return result, fmt.Errorf("failed to create order: %s", result.Err)
+		}
+
 		// check if any of the statuses has an error set
 		for _, s := range result.Data.Statuses {
 			if s.Error != nil {
