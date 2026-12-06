@@ -339,19 +339,19 @@ make test    # unit tests, examples excluded
                 </a>
             </td>
             <td align="center">
-                <a href="https://github.com/cryptokvc">
-                    <img src="https://avatars.githubusercontent.com/u/84129150?v=4" width="100;" alt="cryptokvc"/>
+                <a href="https://github.com/takinanton">
+                    <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
                     <br />
-                    <sub><b>CryptoKVC</b></sub>
+                    <sub><b>Anton</b></sub>
                 </a>
             </td>
 		</tr>
 		<tr>
             <td align="center">
-                <a href="https://github.com/takinanton">
-                    <img src="https://avatars.githubusercontent.com/u/191816639?v=4" width="100;" alt="takinanton"/>
+                <a href="https://github.com/cryptokvc">
+                    <img src="https://avatars.githubusercontent.com/u/84129150?v=4" width="100;" alt="cryptokvc"/>
                     <br />
-                    <sub><b>Anton</b></sub>
+                    <sub><b>CryptoKVC</b></sub>
                 </a>
             </td>
             <td align="center">
