@@ -312,6 +312,13 @@ func TestActionError_StatusErr(t *testing.T) {
 			_, err := ex.BorrowLend(ctx, 1.5, "supply", 0)
 			return err
 		}},
+		{"BulkOrders", func(ctx context.Context, ex *Exchange) error {
+			_, err := ex.BulkOrders(ctx, []CreateOrderRequest{{
+				Coin: "BTC", IsBuy: true, Price: 40000, Size: 0.001,
+				OrderType: OrderType{Limit: &LimitOrderType{Tif: TifGtc}},
+			}}, nil, NewOrderGroupingNA())
+			return err
+		}},
 	}
 
 	for _, tc := range testCases {
