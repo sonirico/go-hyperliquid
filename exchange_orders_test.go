@@ -428,6 +428,25 @@ func TestModifyOrder_ReturnsTheNewOrderStatus(t *testing.T) {
 	require.Len(t, action["modifies"], 1)
 }
 
+func TestModifyOrder_ReturnsAnErrorForARejectedModify(t *testing.T) {
+	oid := int64(123)
+	ex, _ := newTwapTestExchange(
+		t,
+		`{"status":"ok","response":{"type":"order","data":{"statuses":[{"error":"Cannot modify canceled or filled order. asset=0"}]}}}`,
+	)
+
+	status, err := ex.ModifyOrder(context.Background(), ModifyOrderRequest{
+		Oid: &oid,
+		Order: CreateOrderRequest{
+			Coin: "BTC", IsBuy: true, Price: 40000, Size: 0.001,
+			OrderType: OrderType{Limit: &LimitOrderType{Tif: TifGtc}},
+		},
+	})
+
+	require.EqualError(t, err, "Cannot modify canceled or filled order. asset=0")
+	require.NotNil(t, status.Error)
+}
+
 func TestOrderGrouping_UnmarshalJSON(t *testing.T) {
 	type testCase struct {
 		name string
