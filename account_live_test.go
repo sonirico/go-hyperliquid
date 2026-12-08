@@ -23,7 +23,7 @@ type liveAccount struct {
 	info    *Info
 	address string
 	agent   string
-	// placed holds the oids the test left resting. Nothing else is canceled.
+	// placed holds the oids the test has resting. Nothing else is canceled.
 	placed map[int64]struct{}
 }
 
@@ -48,13 +48,22 @@ func newTestLiveAccount(t *testing.T) *liveAccount {
 		agent:   strings.ToLower(crypto.PubkeyToAddress(pk.PublicKey).Hex()),
 		placed:  make(map[int64]struct{}),
 	}
-	t.Cleanup(func() {
-		for oid := range account.placed {
-			_, err := ex.Cancel(ctx, liveCoin, oid)
-			require.NoError(t, err, "order %d is still open", oid)
-		}
-	})
 	return account
+}
+
+// track notes an order the test placed and cancels it when the subtest ends,
+// unless the subtest canceled it first.
+func (a *liveAccount) track(t *testing.T, oid int64) {
+	t.Helper()
+	a.placed[oid] = struct{}{}
+	t.Cleanup(func() {
+		if _, open := a.placed[oid]; !open {
+			return
+		}
+		_, err := a.ex.Cancel(context.Background(), liveCoin, oid)
+		require.NoError(t, err, "order %d is still open", oid)
+		delete(a.placed, oid)
+	})
 }
 
 // newTestLiveOrder is a post-only sell far above the market: it cannot take
@@ -85,7 +94,7 @@ func (a *liveAccount) place(t *testing.T, req CreateOrderRequest) int64 {
 	status, err := a.ex.Order(context.Background(), req, nil)
 	require.NoError(t, err)
 	require.NotNil(t, status.Resting, "the order does not rest: %+v", status)
-	a.placed[status.Resting.Oid] = struct{}{}
+	a.track(t, status.Resting.Oid)
 	return status.Resting.Oid
 }
 
@@ -133,7 +142,7 @@ func TestLiveAccount(t *testing.T) {
 				oids = append(oids, order.Oid)
 			}
 			require.Contains(c, oids, oid)
-		}, 10*time.Second, time.Second)
+		}, 30*time.Second, time.Second)
 		select {
 		case err := <-updates:
 			require.NoError(t, err)
@@ -148,7 +157,7 @@ func TestLiveAccount(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, modified.Resting, "the modified order does not rest: %+v", modified)
 		delete(account.placed, oid)
-		account.placed[modified.Resting.Oid] = struct{}{}
+		account.track(t, modified.Resting.Oid)
 
 		_, err = account.ex.Cancel(ctx, liveCoin, modified.Resting.Oid)
 		require.NoError(t, err)
@@ -156,11 +165,11 @@ func TestLiveAccount(t *testing.T) {
 
 		_, err = account.ex.Cancel(ctx, liveCoin, modified.Resting.Oid)
 		require.Error(t, err, "canceling a canceled order must fail")
-		rejected, err := account.ex.ModifyOrder(ctx, ModifyOrderRequest{
+		_, err = account.ex.ModifyOrder(ctx, ModifyOrderRequest{
 			Oid:   &modified.Resting.Oid,
 			Order: account.newTestLiveOrder(t, 1.3, nil),
 		})
-		t.Logf("modify of a canceled order: status %+v, error %v", rejected, err)
+		require.ErrorContains(t, err, "Cannot modify canceled or filled order")
 	})
 
 	t.Run("an order is found and canceled by cloid", func(t *testing.T) {
@@ -172,7 +181,7 @@ func TestLiveAccount(t *testing.T) {
 			queried, err := account.info.QueryOrderByCloid(ctx, account.address, cloid)
 			require.NoError(c, err)
 			require.Equal(c, OrderQueryStatusSuccess, queried.Status)
-		}, 10*time.Second, time.Second)
+		}, 30*time.Second, time.Second)
 
 		_, err := account.ex.CancelByCloid(ctx, liveCoin, cloid)
 		require.NoError(t, err)
@@ -195,7 +204,7 @@ func TestLiveAccount(t *testing.T) {
 		if placed != nil {
 			for _, status := range placed.Data.Statuses {
 				if status.Resting != nil {
-					account.placed[status.Resting.Oid] = struct{}{}
+					account.track(t, status.Resting.Oid)
 					cancels = append(
 						cancels,
 						CancelOrderRequest{Coin: liveCoin, OrderID: status.Resting.Oid},
@@ -254,4 +263,71 @@ func TestLiveAccount(t *testing.T) {
 
 		require.ErrorContains(t, err, "volume")
 	})
+
+	// The account cannot perform any of these, so mainnet refuses each one and
+	// nothing changes. A row is an action that got past the signature check.
+	type refusal struct {
+		name string
+		call func() error
+	}
+	refusals := []refusal{
+		{"createSubAccount below the required volume", func() error {
+			_, err := account.ex.CreateSubAccount(ctx, "golive")
+			return err
+		}},
+		{"createVault without the deposit", func() error {
+			_, err := account.ex.CreateVault(ctx, "golive", "live test", 100)
+			return err
+		}},
+		{"vaultModify of a vault it does not lead", func() error {
+			_, err := account.ex.VaultModify(ctx, liveUser, true, false)
+			return err
+		}},
+		{"vaultDistribute of a vault it does not lead", func() error {
+			_, err := account.ex.VaultDistribute(ctx, liveUser, 1)
+			return err
+		}},
+		{"subAccountModify of a sub-account it does not own", func() error {
+			_, err := account.ex.SubAccountModify(ctx, liveUser, "golive")
+			return err
+		}},
+		{"setReferrer with a code that does not exist", func() error {
+			_, err := account.ex.SetReferrer(ctx, "ZZNOSUCHCODE9X")
+			return err
+		}},
+		{"CSigner unjailSelf without being a signer", func() error {
+			_, err := account.ex.CSignerUnjailSelf(ctx)
+			return err
+		}},
+		{"CSigner jailSelf without being a signer", func() error {
+			_, err := account.ex.CSignerJailSelf(ctx)
+			return err
+		}},
+		{"CValidator unregister without being a validator", func() error {
+			_, err := account.ex.CValidatorUnregister(ctx)
+			return err
+		}},
+		{"spotDeploy of a token it did not deploy", func() error {
+			_, err := account.ex.SpotDeployRevokeFreezePrivilege(ctx, 1)
+			return err
+		}},
+		{"perpDeploy of a dex it did not deploy", func() error {
+			_, err := account.ex.PerpDeploySetFeeRecipient(ctx, liveDex, account.address)
+			return err
+		}},
+	}
+	for _, row := range refusals {
+		t.Run(row.name+" is refused", func(t *testing.T) {
+			err := row.call()
+
+			require.Error(t, err)
+			require.NotContains(
+				t,
+				err.Error(),
+				"User or API Wallet",
+				"the signer was not recognized",
+			)
+			t.Logf("refused: %v", err)
+		})
+	}
 }
