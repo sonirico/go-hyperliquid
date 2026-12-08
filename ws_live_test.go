@@ -187,10 +187,9 @@ func liveWsRows(user string) []liveWsRow {
 		},
 		{
 			method: "OrderUpdates",
-			silent: "mainnet sends none for a vault, TestLiveAccount receives one for its own order",
 			subscribe: func(ws *WebsocketClient, got chan<- error) (*Subscription, error) {
 				return ws.OrderUpdates(
-					OrderUpdatesSubscriptionParams{User: user},
+					OrderUpdatesSubscriptionParams{User: liveMaster},
 					liveWsDeliver[[]WsOrder](got),
 				)
 			},
