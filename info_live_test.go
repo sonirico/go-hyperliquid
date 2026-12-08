@@ -13,26 +13,29 @@ import (
 
 const (
 	// liveUser is the HLP vault: a public account with fills, funding and orders.
-	liveUser     = "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303"
-	liveDex      = "xyz"
-	liveDexCoin  = "xyz:XYZ100"
-	liveSpotCoin = "@107"
-	liveToken    = "0x0d01dc56dcaaca66ad901c959b4011ec"
-	liveVenue    = "out"
+	liveUser = "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303"
+	// liveMaster is a public account with sub-accounts, TWAP orders and API wallets.
+	liveMaster = "0xf5d81a135f756ca16544e53c20fc20643ec3ad53"
+	// liveMultiSig is a public multi-sig account.
+	liveMultiSig = "0xa6a1140c06c35619038823f58a54f25eb33c29eb"
+	// liveBuilderUser is a public account that approved a builder.
+	liveBuilderUser = "0xf6fbb1304dc43dd4137888a58bb786a2db2bf2f4"
+	liveDex         = "xyz"
+	liveDexCoin     = "xyz:XYZ100"
+	liveSpotCoin    = "@107"
+	liveToken       = "0x0d01dc56dcaaca66ad901c959b4011ec"
+	liveVenue       = "out"
 )
 
 type liveInfoRow struct {
 	// method is the name of the Info method the row calls.
 	method string
-	// empty says why mainnet may answer this row with nothing.
-	empty string
-	call  func(ctx context.Context, info *Info) (any, error)
+	call   func(ctx context.Context, info *Info) (any, error)
 }
 
 // trader is an account with orders and fills, staker one with delegations.
 func liveInfoRows(trader, staker string) []liveInfoRow {
 	dayAgo := time.Now().Add(-24 * time.Hour).UnixMilli()
-	monthAgo := time.Now().Add(-30 * 24 * time.Hour).UnixMilli()
 	now := time.Now().UnixMilli()
 	dex := liveDex
 
@@ -149,16 +152,14 @@ func liveInfoRows(trader, staker string) []liveInfoRow {
 		}},
 		{
 			method: "QuerySubAccounts",
-			empty:  "no public account with sub-accounts is known",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.QuerySubAccounts(ctx, liveUser)
+				return info.QuerySubAccounts(ctx, liveMaster)
 			},
 		},
 		{
 			method: "QueryUserToMultiSigSigners",
-			empty:  "the account is not a multi-sig user",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.QueryUserToMultiSigSigners(ctx, liveUser)
+				return info.QueryUserToMultiSigSigners(ctx, liveMultiSig)
 			},
 		},
 		{
@@ -182,9 +183,8 @@ func liveInfoRows(trader, staker string) []liveInfoRow {
 		},
 		{
 			method: "UserTwapSliceFills",
-			empty:  "the account runs no TWAP",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.UserTwapSliceFills(ctx, liveUser)
+				return info.UserTwapSliceFills(ctx, liveMaster)
 			},
 		},
 		{method: "SpotDeployState", call: func(ctx context.Context, info *Info) (any, error) {
@@ -263,9 +263,8 @@ func liveInfoRows(trader, staker string) []liveInfoRow {
 		}},
 		{
 			method: "ApprovedBuilders",
-			empty:  "the account approved no builder",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.ApprovedBuilders(ctx, liveUser)
+				return info.ApprovedBuilders(ctx, liveBuilderUser)
 			},
 		},
 		{method: "UserRateLimit", call: func(ctx context.Context, info *Info) (any, error) {
@@ -283,9 +282,8 @@ func liveInfoRows(trader, staker string) []liveInfoRow {
 		}},
 		{
 			method: "ExtraAgents",
-			empty:  "the account has no API wallet",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.ExtraAgents(ctx, liveUser)
+				return info.ExtraAgents(ctx, liveMaster)
 			},
 		},
 		{method: "RecentTrades", call: func(ctx context.Context, info *Info) (any, error) {
@@ -293,16 +291,14 @@ func liveInfoRows(trader, staker string) []liveInfoRow {
 		}},
 		{
 			method: "TwapHistory",
-			empty:  "the account runs no TWAP",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.TwapHistory(ctx, liveUser)
+				return info.TwapHistory(ctx, liveMaster)
 			},
 		},
 		{
 			method: "QuerySubAccounts2",
-			empty:  "no public account with sub-accounts is known",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.QuerySubAccounts2(ctx, liveUser)
+				return info.QuerySubAccounts2(ctx, liveMaster)
 			},
 		},
 		{method: "ValidatorSummaries", call: func(ctx context.Context, info *Info) (any, error) {
@@ -336,9 +332,8 @@ func liveInfoRows(trader, staker string) []liveInfoRow {
 		}},
 		{
 			method: "UserTwapSliceFillsByTime",
-			empty:  "the account runs no TWAP",
 			call: func(ctx context.Context, info *Info) (any, error) {
-				return info.UserTwapSliceFillsByTime(ctx, liveUser, monthAgo, nil)
+				return info.UserTwapSliceFillsByTime(ctx, liveMaster, 0, nil)
 			},
 		},
 	}
@@ -376,10 +371,6 @@ func TestLiveInfo(t *testing.T) {
 			got, err := row.call(ctx, info)
 
 			require.NoError(t, err)
-			if row.empty != "" {
-				t.Logf("may be empty: %s", row.empty)
-				return
-			}
 			require.False(t, liveEmpty(got), "mainnet answered nothing: %+v", got)
 		})
 	}
