@@ -100,8 +100,10 @@ func (c *client) post(ctx context.Context, path string, payload any) ([]byte, er
 		if !json.Valid(body) {
 			return nil, fmt.Errorf("status %d: %s", resp.StatusCode, string(body))
 		}
+		// The info endpoint answers a failed request with a null body. It decodes
+		// into an empty APIError that would hide the status and the body.
 		var apiErr APIError
-		if err := json.Unmarshal(body, &apiErr); err != nil {
+		if err := json.Unmarshal(body, &apiErr); err != nil || apiErr.Message == "" {
 			return nil, fmt.Errorf("status %d: %s", resp.StatusCode, string(body))
 		}
 		return nil, apiErr
