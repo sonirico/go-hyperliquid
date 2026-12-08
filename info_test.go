@@ -1211,7 +1211,11 @@ func newTestFailingInfoServer(t *testing.T, failing string) *httptest.Server {
 			Type string `json:"type"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Type == failing {
+			// Mainnet answers a failed info request with 500 and a null body.
 			w.WriteHeader(http.StatusInternalServerError)
+			if _, err := io.WriteString(w, "null"); err != nil {
+				t.Errorf("write response: %v", err)
+			}
 			return
 		}
 		if _, err := io.WriteString(w, responses[body.Type]); err != nil {
