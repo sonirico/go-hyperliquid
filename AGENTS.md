@@ -72,7 +72,7 @@ Three layers, all required for a new or changed action.
 
 What that check does not prove: that the action succeeds for a funded account. `multiSig` is rejected with `Invalid multi-sig outer signer` before the signature is checked, so only its vector proves the signature.
 
-The same target runs three more tests against mainnet. `TestLiveInfo` calls every Info method and `TestLiveWsSubscriptions` opens every subscription; both fail when a method has no row, and a row that may answer nothing says why. `TestLiveAccount` needs `HL_PRIVATE_KEY` (an API wallet) and `HL_WALLET_ADDRESS` (its account) and is skipped without them. It places post-only sells far above the market, queries, modifies and cancels them, and cancels only the orders it placed. It sends nothing that moves funds.
+The same target runs three more tests against mainnet. `TestLiveInfo` calls every Info method and `TestLiveWsSubscriptions` opens every subscription; both fail when a method has no row. An Info row must answer with data, so each one asks for a public account that has it. A subscription that may stay silent says why. `TestLiveAccount` needs `HL_PRIVATE_KEY` (an API wallet) and `HL_WALLET_ADDRESS` (its account) and is skipped without them. It places post-only sells far above the market, queries, modifies and cancels them, and cancels only the orders it placed. It sends nothing that moves funds.
 
 ## Responses
 
