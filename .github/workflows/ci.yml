@@ -98,8 +98,8 @@ jobs:
       with:
         go-version: '1.27.4'
 
-    - name: Verify signatures against the testnet
+    - name: Verify signatures, Info requests and subscriptions against mainnet
       run: make verify-live
 
-    - name: Verify websocket post against the testnet
+    - name: Verify websocket post against mainnet
       run: go test -tags live -run TestLiveWsPost -count=1 .

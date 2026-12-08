@@ -36,7 +36,7 @@ test-verbose: ## Run tests with verbose output
 test-short: ## Run short tests only
 	$(GOTEST) -short $(shell go list ./... | grep -v examples)
 
-verify-live: ## Check signatures against the testnet (network, build tag live)
+verify-live: ## Check signatures, Info requests and subscriptions against mainnet (network, build tag live)
 	$(GOTEST) -tags live -run TestLive -count=1 .
 
 SWEEP_DIR ?= /tmp/go-hyperliquid-sweep
