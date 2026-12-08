@@ -173,6 +173,42 @@ func TestLiveAccount(t *testing.T) {
 		delete(account.placed, oid)
 	})
 
+	t.Run("two orders rest and are canceled in one action each", func(t *testing.T) {
+		first, second := account.newTestLiveOrder(
+			t,
+			1.25,
+			nil,
+		), account.newTestLiveOrder(
+			t,
+			1.3,
+			nil,
+		)
+
+		placed, err := account.ex.BulkOrders(
+			ctx,
+			[]CreateOrderRequest{first, second},
+			nil,
+			NewOrderGroupingNA(),
+		)
+
+		require.NoError(t, err)
+		require.Len(t, placed.Data.Statuses, 2)
+		var cancels []CancelOrderRequest
+		for _, status := range placed.Data.Statuses {
+			require.NotNil(t, status.Resting, "the order does not rest: %+v", status)
+			account.placed[status.Resting.Oid] = struct{}{}
+			cancels = append(
+				cancels,
+				CancelOrderRequest{Coin: liveCoin, OrderID: status.Resting.Oid},
+			)
+		}
+		_, err = account.ex.BulkCancel(ctx, cancels)
+		require.NoError(t, err)
+		for _, cancel := range cancels {
+			delete(account.placed, cancel.OrderID)
+		}
+	})
+
 	t.Run("an order that cannot rest returns its error", func(t *testing.T) {
 		req := account.newTestLiveOrder(t, 1.25, nil)
 		req.OrderType = OrderType{Limit: &LimitOrderType{Tif: TifIoc}}
@@ -196,6 +232,18 @@ func TestLiveAccount(t *testing.T) {
 		)
 
 		require.NoError(t, err)
+	})
+
+	t.Run("noop is accepted", func(t *testing.T) {
+		_, err := account.ex.Noop(ctx, time.Now().UnixMilli())
+
+		require.NoError(t, err)
+	})
+
+	t.Run("canceling a TWAP that does not exist returns its error", func(t *testing.T) {
+		_, err := account.ex.TwapCancel(ctx, liveCoin, 1)
+
+		require.Error(t, err)
 	})
 
 	t.Run("scheduleCancel is refused below the required volume", func(t *testing.T) {
