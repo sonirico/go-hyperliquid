@@ -38,7 +38,7 @@ func newTestLiveExchange(t *testing.T, pk *ecdsa.PrivateKey) (*Exchange, *liveTr
 	transport := &liveTransport{}
 	meta := &Meta{Universe: []AssetInfo{{Name: "BTC", SzDecimals: 5}, {Name: "ETH", SzDecimals: 4}}}
 	ex, err := NewExchange(
-		context.Background(), pk, TestnetAPIURL, meta, "", "", &SpotMeta{}, nil,
+		context.Background(), pk, MainnetAPIURL, meta, "", "", &SpotMeta{}, nil,
 		ExchangeOptClientOptions(ClientOptHTTPClient(&http.Client{Transport: transport})),
 	)
 	require.NoError(t, err)
@@ -57,7 +57,7 @@ func liveRows() []goldenRow {
 	}
 }
 
-// The key is generated per run and never funded: the testnet rejects the
+// The key is generated per run and never funded: mainnet rejects the
 // action with an error that names the address recovered from the signature,
 // so finding our own address in the response proves the signature verifies.
 // Every row is sent twice, with its hex inputs in lower and in upper case.

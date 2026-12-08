@@ -240,7 +240,7 @@ The full list of methods is in the [package documentation](https://pkg.go.dev/gi
 ## How it is verified
 
 - **Signatures.** Each action has a vector generated with the Python SDK. A test compares the posted action and the signature with it.
-- **Testnet.** CI signs every action with a new key and sends it to testnet. The server answers with the address it recovered, which must be the key's address.
+- **Mainnet.** CI signs every action with a new key and sends it to mainnet. The server answers with the address it recovered, which must be the key's address. It also calls every Info method and opens every websocket subscription there.
 - **Responses.** Each Info and websocket struct has a payload captured from the live API and a test that fails on every JSON key the struct drops.
 - **Sweep.** `make sweep-live` decodes the payloads of many mainnet accounts, to catch fields that only some rows carry.
 

@@ -10,7 +10,7 @@ make generate        # regenerate *_easyjson.go; never edit those files by hand
 make fmt             # gofmt + goimports + golines
 make lint            # golangci-lint v2, must report 0 issues
 make test            # unit tests, examples excluded
-make verify-live     # signs every action and sends it to testnet (network, no secrets)
+make verify-live     # sends every signed action, Info request and subscription to mainnet (network, no secrets)
 make sweep-live      # decodes mainnet payloads of many accounts and lists dropped keys (network, slow)
 ```
 
@@ -67,10 +67,12 @@ Rules that follow:
 Three layers, all required for a new or changed action.
 
 1. **Vector from the Python SDK.** Add a case to `scripts/golden.py` (the SDK is pinned in `scripts/requirements-golden.txt`), run it to write `testdata/golden/<name>.json`, and add a row to `golden_test.go`. The row calls the Go method against a local server and compares the posted action and the signature with the vector. When the SDK has no method for the action, build the dict in the order the docs give and sign it with the SDK's `sign_l1_action`.
-2. **Testnet.** `TestLive` (build tag `live`) runs every golden row against testnet with a key generated in the test. No funds are needed. The server answers `User or API Wallet 0x... does not exist` or `Must deposit before performing actions. User: 0x...`; when that address is the test key's address the server deserialised the action and recovered the right signer. A different address means the hash is wrong. HTTP 422 means the shape is wrong.
+2. **Mainnet.** `TestLive` (build tag `live`) runs every golden row against mainnet with a key generated in the test. No funds are needed. The server answers `User or API Wallet 0x... does not exist` or `Must deposit before performing actions. User: 0x...`; when that address is the test key's address the server deserialised the action and recovered the right signer. A different address means the hash is wrong. HTTP 422 means the shape is wrong.
 3. **`make verify-live` before review.**
 
-What the testnet check does not prove: that the action succeeds for a funded account. `multiSig` is rejected with `Invalid multi-sig outer signer` before the signature is checked, so only its vector proves the signature.
+What that check does not prove: that the action succeeds for a funded account. `multiSig` is rejected with `Invalid multi-sig outer signer` before the signature is checked, so only its vector proves the signature.
+
+The same target runs three more tests against mainnet. `TestLiveInfo` calls every Info method and `TestLiveWsSubscriptions` opens every subscription; both fail when a method has no row. An Info row must answer with data, so each one asks for a public account that has it. A subscription that may stay silent says why. `TestLiveAccount` needs `HL_PRIVATE_KEY` (an API wallet) and `HL_WALLET_ADDRESS` (its account) and is skipped without them. It places post-only sells far above the market, queries, modifies and cancels them, and cancels only the orders it placed. It sends nothing that moves funds.
 
 ## Responses
 
@@ -87,7 +89,7 @@ What the testnet check does not prove: that the action succeeds for a funded acc
 
 ## Sources of truth, in order
 
-1. The live server (testnet for signing, mainnet for read-only Info and websocket).
+1. The live server (mainnet).
 2. The Python SDK at the pinned commit.
 3. The docs at https://hyperliquid.gitbook.io/hyperliquid-docs. They lag: some documented endpoints are gone and some live fields are undocumented.
 
