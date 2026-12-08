@@ -309,11 +309,11 @@ func (e *Exchange) ModifyOrder(
 	req ModifyOrderRequest,
 ) (result OrderStatus, err error) {
 	statuses, err := e.BulkModifyOrders(ctx, []ModifyOrderRequest{req})
-	if err != nil {
-		return result, err
+	if len(statuses) > 0 {
+		result = statuses[0]
 	}
 
-	return statuses[0], nil
+	return result, err
 }
 
 // BulkModifyOrders modifies multiple orders
@@ -339,6 +339,13 @@ func (e *Exchange) BulkModifyOrders(
 	data := resp.Data
 	if len(data.Statuses) == 0 {
 		return nil, fmt.Errorf("no status for modified order: %s", resp.Err)
+	}
+
+	// a modify the server refused comes back as an error status, as in BulkOrders
+	for _, s := range data.Statuses {
+		if s.Error != nil {
+			return data.Statuses, fmt.Errorf("%s", *s.Error)
+		}
 	}
 
 	return data.Statuses, nil
