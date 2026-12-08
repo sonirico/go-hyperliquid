@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/crypto"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -120,16 +121,19 @@ func TestLiveAccount(t *testing.T) {
 
 		oid := account.place(t, account.newTestLiveOrder(t, 1.25, nil))
 
-		queried, err := account.info.QueryOrderByOid(ctx, account.address, oid)
-		require.NoError(t, err)
-		require.Equal(t, OrderQueryStatusSuccess, queried.Status)
-		open, err := account.info.OpenOrders(ctx, account.address)
-		require.NoError(t, err)
-		var oids []int64
-		for _, order := range open {
-			oids = append(oids, order.Oid)
-		}
-		require.Contains(t, oids, oid)
+		// The info server sees a new order a moment after the exchange accepts it.
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			queried, err := account.info.QueryOrderByOid(ctx, account.address, oid)
+			require.NoError(c, err)
+			require.Equal(c, OrderQueryStatusSuccess, queried.Status)
+			open, err := account.info.OpenOrders(ctx, account.address)
+			require.NoError(c, err)
+			var oids []int64
+			for _, order := range open {
+				oids = append(oids, order.Oid)
+			}
+			require.Contains(c, oids, oid)
+		}, 10*time.Second, time.Second)
 		select {
 		case err := <-updates:
 			require.NoError(t, err)
@@ -164,25 +168,20 @@ func TestLiveAccount(t *testing.T) {
 		cloid = cloid[:34]
 		oid := account.place(t, account.newTestLiveOrder(t, 1.25, &cloid))
 
-		queried, err := account.info.QueryOrderByCloid(ctx, account.address, cloid)
-		require.NoError(t, err)
-		require.Equal(t, OrderQueryStatusSuccess, queried.Status)
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			queried, err := account.info.QueryOrderByCloid(ctx, account.address, cloid)
+			require.NoError(c, err)
+			require.Equal(c, OrderQueryStatusSuccess, queried.Status)
+		}, 10*time.Second, time.Second)
 
-		_, err = account.ex.CancelByCloid(ctx, liveCoin, cloid)
+		_, err := account.ex.CancelByCloid(ctx, liveCoin, cloid)
 		require.NoError(t, err)
 		delete(account.placed, oid)
 	})
 
 	t.Run("two orders rest and are canceled in one action each", func(t *testing.T) {
-		first, second := account.newTestLiveOrder(
-			t,
-			1.25,
-			nil,
-		), account.newTestLiveOrder(
-			t,
-			1.3,
-			nil,
-		)
+		first := account.newTestLiveOrder(t, 1.25, nil)
+		second := account.newTestLiveOrder(t, 1.3, nil)
 
 		placed, err := account.ex.BulkOrders(
 			ctx,
@@ -191,17 +190,21 @@ func TestLiveAccount(t *testing.T) {
 			NewOrderGroupingNA(),
 		)
 
-		require.NoError(t, err)
-		require.Len(t, placed.Data.Statuses, 2)
+		// One order can rest while the other is refused: note it before any check.
 		var cancels []CancelOrderRequest
-		for _, status := range placed.Data.Statuses {
-			require.NotNil(t, status.Resting, "the order does not rest: %+v", status)
-			account.placed[status.Resting.Oid] = struct{}{}
-			cancels = append(
-				cancels,
-				CancelOrderRequest{Coin: liveCoin, OrderID: status.Resting.Oid},
-			)
+		if placed != nil {
+			for _, status := range placed.Data.Statuses {
+				if status.Resting != nil {
+					account.placed[status.Resting.Oid] = struct{}{}
+					cancels = append(
+						cancels,
+						CancelOrderRequest{Coin: liveCoin, OrderID: status.Resting.Oid},
+					)
+				}
+			}
 		}
+		require.NoError(t, err)
+		require.Len(t, cancels, 2)
 		_, err = account.ex.BulkCancel(ctx, cancels)
 		require.NoError(t, err)
 		for _, cancel := range cancels {
