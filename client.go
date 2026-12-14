@@ -11,7 +11,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/sonirico/vago/lol"
+	"github.com/sonirico/vago/lol/v2"
 )
 
 const (
@@ -68,11 +68,11 @@ func (c *client) post(ctx context.Context, path string, payload any) ([]byte, er
 	req.Header.Set("Content-Type", "application/json")
 
 	if c.debug {
-		c.logger.WithFields(lol.Fields{
-			"method": "POST",
-			"url":    url,
-			"body":   string(jsonData),
-		}).Debug("HTTP request")
+		c.logger.Debug().
+			Str("method", "POST").
+			Str("url", url).
+			Str("body", string(jsonData)).
+			Msg("HTTP request")
 	}
 
 	resp, err := c.httpClient.Do(req)
@@ -90,10 +90,10 @@ func (c *client) post(ctx context.Context, path string, payload any) ([]byte, er
 	}
 
 	if c.debug {
-		c.logger.WithFields(lol.Fields{
-			"status": resp.Status,
-			"body":   string(body),
-		}).Debug("HTTP response")
+		c.logger.Debug().
+			Str("status", resp.Status).
+			Str("body", string(body)).
+			Msg("HTTP response")
 	}
 
 	if resp.StatusCode >= httpErrorStatusCode {

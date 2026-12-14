@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/sonirico/vago/lol"
+	"github.com/sonirico/vago/lol/v2"
 	"github.com/sonirico/vago/maps"
 )
 
@@ -536,7 +536,7 @@ func (w *WebsocketClient) logErrf(fmt string, args ...any) {
 		return
 	}
 
-	w.logger.Errorf(fmt, args...)
+	w.logger.Error().Msgf(fmt, args...)
 }
 
 func (w *WebsocketClient) logDebugf(fmt string, args ...any) {
@@ -544,5 +544,5 @@ func (w *WebsocketClient) logDebugf(fmt string, args ...any) {
 		return
 	}
 
-	w.logger.Debugf(fmt, args...)
+	w.logger.Debug().Msgf(fmt, args...)
 }

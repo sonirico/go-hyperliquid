@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/sonirico/vago/lol"
+	"github.com/sonirico/vago/lol/v2"
+	"github.com/sonirico/vago/lol/v2/zerolog"
 )
 
 type Opt[T any] func(*T)
@@ -25,11 +26,11 @@ type (
 func WsOptDebugMode() WsOpt {
 	return func(w *WebsocketClient) {
 		w.debug = true
-		w.logger = lol.NewZerolog(
+		w.logger = zerolog.New(lol.NewConfig(
 			lol.WithLevel(lol.LevelTrace),
 			lol.WithWriter(os.Stdout),
 			lol.WithEnv(lol.EnvDev),
-		)
+		))
 	}
 }
 
@@ -48,11 +49,11 @@ func ExchangeOptDebugMode() ExchangeOpt {
 func clientOptDebugMode() ClientOpt {
 	return func(c *client) {
 		c.debug = true
-		c.logger = lol.NewZerolog(
+		c.logger = zerolog.New(lol.NewConfig(
 			lol.WithLevel(lol.LevelTrace),
 			lol.WithWriter(os.Stderr),
 			lol.WithEnv(lol.EnvDev),
-		)
+		))
 	}
 }
 
