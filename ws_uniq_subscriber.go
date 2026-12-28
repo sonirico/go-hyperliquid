@@ -2,6 +2,8 @@ package hyperliquid
 
 import (
 	"sync"
+
+	"github.com/sonirico/vago/maps"
 )
 
 type callback func(any)
@@ -66,10 +68,13 @@ func (u *uniqSubscriber) unsubscribe(id string) {
 }
 
 func (u *uniqSubscriber) dispatch(data any) {
+	// Callbacks run without the lock: one that closes its own subscription or
+	// adds another to the same key takes u.mu, and would block the read loop forever.
 	u.mu.RLock()
-	defer u.mu.RUnlock()
+	callbacks := maps.Values(u.subscribers)
+	u.mu.RUnlock()
 
-	for _, cb := range u.subscribers {
+	for _, cb := range callbacks {
 		cb(data)
 	}
 }
