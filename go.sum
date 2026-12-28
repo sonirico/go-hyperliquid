@@ -52,8 +52,8 @@ github.com/mitchellh/mapstructure v1.4.1 h1:CpVNEelQCZBooIPDn+AR3NpivK/TIKU8bDxd
 github.com/mitchellh/mapstructure v1.4.1/go.mod h1:bFUtVrKA4DC2yAKiSyO/QUcy7e+RRV2QTWOzhPopBRo=
 github.com/rs/zerolog v1.35.1 h1:m7xQeoiLIiV0BCEY4Hs+j2NG4Gp2o2KPKmhnnLiazKI=
 github.com/rs/zerolog v1.35.1/go.mod h1:EjML9kdfa/RMA7h/6z6pYmq1ykOuA8/mjWaEvGI+jcw=
-github.com/sonirico/vago v0.17.0 h1:3Wfdpz6WBN6MFVC/Y9lT7Jr6YsElZ3TCatddTxSaIHo=
-github.com/sonirico/vago v0.17.0/go.mod h1:zCWx23WmSTWy09hejS+3JxVcoBvkYStbfeSCRfUh/cg=
+github.com/sonirico/vago v0.18.0 h1:FiHjTNnmZSkSyuqIA/ZL4mO/GVsR5ziykvkjifduNbY=
+github.com/sonirico/vago v0.18.0/go.mod h1:zCWx23WmSTWy09hejS+3JxVcoBvkYStbfeSCRfUh/cg=
 github.com/sonirico/vago/lol/v2 v2.0.0 h1:jtnApsC6B5RzM+b0Yy0rQDUcqzmdDpKG7nSxi7l06uk=
 github.com/sonirico/vago/lol/v2 v2.0.0/go.mod h1:3WKdLNQYCdvJ0b8utAQdp5e+/Pi/Jfx1YkN9XpGhc5E=
 github.com/sonirico/vago/lol/v2/zerolog v0.1.1 h1:WtsOlYYuF/hFjVdjPabo5HnssU3mHy95VXEBhL+CeIQ=
