@@ -8,7 +8,7 @@ require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/joho/godotenv v1.5.1
 	github.com/mailru/easyjson v0.9.2
-	github.com/sonirico/vago v0.17.0
+	github.com/sonirico/vago v0.18.0
 	github.com/sonirico/vago/lol/v2 v2.0.0
 	github.com/sonirico/vago/lol/v2/zerolog v0.1.1
 	github.com/stretchr/testify v1.12.1
