@@ -1670,3 +1670,35 @@ func TestCloseWithoutConnection(t *testing.T) {
 		}
 	})
 }
+
+func TestCloseSubscriptionInCallback(t *testing.T) {
+	t.Run("returns and sends the unsubscribe frame", func(t *testing.T) {
+		f := newTestWsSubscribe(t, newTestLiveFixture(t, "ws_allMids"))
+		subs := make(chan *Subscription, 1)
+		closed := make(chan struct{}, 1)
+
+		sub, err := f.client.AllMids(AllMidsSubscriptionParams{}, func(AllMids, error) {
+			(<-subs).Close()
+			closed <- struct{}{}
+		})
+		require.NoError(t, err)
+		f.requireSubscription(t, `{"type":"allMids"}`)
+		subs <- sub
+
+		select {
+		case <-closed:
+		case <-time.After(testWsWait):
+			t.Fatal("Close did not return")
+		}
+		select {
+		case frame := <-f.payload:
+			require.JSONEq(
+				t,
+				`{"method":"unsubscribe","subscription":{"type":"allMids"}}`,
+				string(frame),
+			)
+		case <-time.After(testWsWait):
+			t.Fatal("no unsubscribe frame received")
+		}
+	})
+}
