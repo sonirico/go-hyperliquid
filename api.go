@@ -93,7 +93,8 @@ func (t Tuple2[E1, E2]) MarshalJSON() ([]byte, error) {
 type MixedValue json.RawMessage
 
 func (mv *MixedValue) UnmarshalJSON(data []byte) error {
-	*mv = data
+	// data belongs to the decoder, which may overwrite it after this returns.
+	*mv = append((*mv)[:0], data...)
 	return nil
 }
 
