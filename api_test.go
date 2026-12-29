@@ -2,6 +2,7 @@ package hyperliquid
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -69,6 +70,29 @@ func TestMixedValue_UnmarshalJSON(t *testing.T) {
 			assert.Equal(t, tt.want, mv)
 		})
 	}
+}
+
+// json.Unmarshaler must copy the data it keeps: json.Decoder reuses its buffer.
+func TestMixedValue_UnmarshalJSON_KeepsItsOwnCopy(t *testing.T) {
+	t.Run("caller reuses the input", func(t *testing.T) {
+		data := []byte(`["day",1]`)
+		var got MixedArray
+		require.NoError(t, json.Unmarshal(data, &got))
+
+		copy(data, `["all",2]`)
+		assert.Equal(t, MixedArray{MixedValue(`"day"`), MixedValue(`1`)}, got)
+	})
+
+	t.Run("decoder reads the next value", func(t *testing.T) {
+		stream := `["day",1]` + strings.Repeat(" ", 1024) + `["week",2]`
+		dec := json.NewDecoder(strings.NewReader(stream))
+		var first, second Portfolio
+		require.NoError(t, dec.Decode(&first))
+		require.NoError(t, dec.Decode(&second))
+
+		assert.Equal(t, Portfolio{MixedValue(`"day"`), MixedValue(`1`)}, first)
+		assert.Equal(t, Portfolio{MixedValue(`"week"`), MixedValue(`2`)}, second)
+	})
 }
 
 func TestMixedValue_MarshalJSON(t *testing.T) {
