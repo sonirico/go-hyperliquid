@@ -510,16 +510,21 @@ type LiquidatedPosition struct {
 }
 
 type UserFees struct {
-	ActiveReferralDiscount      string          `json:"activeReferralDiscount"`
-	DailyUserVolume             []UserVolume    `json:"dailyUserVlm"`
-	FeeSchedule                 FeeSchedule     `json:"feeSchedule"`
-	UserAddRate                 string          `json:"userAddRate"`
-	UserCrossRate               string          `json:"userCrossRate"`
-	UserSpotCrossRate           string          `json:"userSpotCrossRate"`
-	UserSpotAddRate             string          `json:"userSpotAddRate"`
-	ActiveStakingDiscount       StakingDiscount `json:"activeStakingDiscount"`
-	FeeTrialEscrow              string          `json:"feeTrialEscrow"`
+	ActiveReferralDiscount string          `json:"activeReferralDiscount"`
+	DailyUserVolume        []UserVolume    `json:"dailyUserVlm"`
+	FeeSchedule            FeeSchedule     `json:"feeSchedule"`
+	UserAddRate            string          `json:"userAddRate"`
+	UserCrossRate          string          `json:"userCrossRate"`
+	UserSpotCrossRate      string          `json:"userSpotCrossRate"`
+	UserSpotAddRate        string          `json:"userSpotAddRate"`
+	ActiveStakingDiscount  StakingDiscount `json:"activeStakingDiscount"`
+	// Deprecated: mainnet no longer sends it, use TokenToFeeTrialEscrow.
+	FeeTrialEscrow string `json:"feeTrialEscrow"`
+	// Array of [token index, escrowed amount] tuples
+	TokenToFeeTrialEscrow []Tuple2[int, string] `json:"tokenToFeeTrialEscrow"`
+	// Deprecated: mainnet no longer sends it.
 	NextTrialAvailableTimestamp *int64          `json:"nextTrialAvailableTimestamp"`
+	LastFinishedTrial           json.RawMessage `json:"lastFinishedTrial"`
 	StakingLink                 json.RawMessage `json:"stakingLink"`
 	Trial                       json.RawMessage `json:"trial"`
 }
@@ -561,16 +566,18 @@ type Tiers struct {
 }
 
 type MMTier struct {
-	Add                 string `json:"add"`
-	MakerFractionCutoff string `json:"makerFractionCutoff"`
+	Add                  string `json:"add"`
+	MakerFractionCutoff  string `json:"makerFractionCutoff"`
+	TrialMinAccountValue string `json:"trialMinAccountValue"`
 }
 
 type VIPTier struct {
-	Add       string `json:"add"`
-	Cross     string `json:"cross"`
-	NtlCutoff string `json:"ntlCutoff"`
-	SpotAdd   string `json:"spotAdd"`
-	SpotCross string `json:"spotCross"`
+	Add                  string `json:"add"`
+	Cross                string `json:"cross"`
+	NtlCutoff            string `json:"ntlCutoff"`
+	SpotAdd              string `json:"spotAdd"`
+	SpotCross            string `json:"spotCross"`
+	TrialMinAccountValue string `json:"trialMinAccountValue"`
 }
 
 type StakingSummary struct {

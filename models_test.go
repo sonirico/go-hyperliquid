@@ -587,6 +587,26 @@ func TestUserFees_UnmarshalJSON(t *testing.T) {
 
 		assertKeysCovered(t, raw, &UserFees{})
 	})
+
+	t.Run("reads the escrow of each token and the account value of a trial", func(t *testing.T) {
+		raw := `{
+			"feeSchedule":{"tiers":{
+				"vip":[{"ntlCutoff":"5000000.0","trialMinAccountValue":"1000.0"}],
+				"mm":[{"makerFractionCutoff":"0.005","trialMinAccountValue":"300000.0"}]
+			}},
+			"tokenToFeeTrialEscrow":[[0,"12.5"],[150,"3.0"]]
+		}`
+
+		var fees UserFees
+		require.NoError(t, json.Unmarshal([]byte(raw), &fees))
+
+		require.Equal(t, []Tuple2[int, string]{
+			{First: 0, Second: "12.5"},
+			{First: 150, Second: "3.0"},
+		}, fees.TokenToFeeTrialEscrow)
+		require.Equal(t, "1000.0", fees.FeeSchedule.Tiers.VIP[0].TrialMinAccountValue)
+		require.Equal(t, "300000.0", fees.FeeSchedule.Tiers.MM[0].TrialMinAccountValue)
+	})
 }
 
 func TestMetaUniverse_UnmarshalJSON(t *testing.T) {
